@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tmux on JASMIN: The Complete Idiot's Guide | Gaurav Madan</title>
+  <meta name="description" content="A practical guide to tmux on JASMIN: persistent remote sessions that survive bad Wi-Fi, train tunnels and travel chaos.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Root-relative paths: this page works from any directory of the site -->
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+  <style>
+    /* ---- Guide page layout ------------------------------------ */
+    body { background: var(--surface); }
+
+    .guide {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 9rem 1.5rem 6rem;
+    }
+
+    .guide-header { margin-bottom: 3rem; }
+
+    .guide-header h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 300;
+      line-height: 1.1;
+      margin-bottom: 1.2rem;
+    }
+
+    .guide-lede {
+      font-size: 1.1rem;
+      font-weight: 300;
+      font-style: italic;
+      color: color-mix(in srgb, var(--ink) 80%, transparent);
+      max-width: 36em;
+    }
+
+    /* ---- Table of contents ------------------------------------ */
+    details.toc-box {
+      border: 1px solid var(--contour);
+      background: color-mix(in srgb, #FFFFFF 35%, transparent);
+      padding: 1rem 1.4rem;
+      margin: 2.5rem 0 3rem;
+    }
+
+    details.toc-box summary {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      color: var(--buoy);
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .toc ul { list-style: none; padding-left: 0; margin-top: 0.8rem; }
+    .toc ul ul { padding-left: 1.2rem; }
+    .toc li { margin: 0.3rem 0; }
+    .toc a {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.92rem;
+      border-bottom: 1px solid transparent;
+    }
+    .toc a:hover { color: var(--buoy); border-bottom-color: var(--buoy); }
+
+    /* ---- Article typography ----------------------------------- */
+    .guide h1 {
+      font-size: 1.7rem;
+      font-weight: 400;
+      margin: 3.4rem 0 1rem;
+      scroll-margin-top: 6rem;
+    }
+
+    .guide h2 {
+      font-size: 1.25rem;
+      font-weight: 500;
+      font-style: normal;
+      margin: 2.2rem 0 0.8rem;
+      scroll-margin-top: 6rem;
+    }
+
+    .guide p, .guide li { font-size: 1rem; line-height: 1.7; }
+    .guide p { margin: 0.9rem 0; }
+    .guide ul, .guide ol { padding-left: 1.4rem; margin: 0.9rem 0; }
+
+    .guide blockquote {
+      border-left: 2px solid var(--buoy);
+      margin: 1.4rem 0;
+      padding: 0.2rem 0 0.2rem 1.2rem;
+      font-style: italic;
+      color: color-mix(in srgb, var(--ink) 85%, transparent);
+    }
+
+    .guide hr {
+      border: none;
+      border-top: 1px solid color-mix(in srgb, var(--contour) 50%, transparent);
+      margin: 3rem 0;
+    }
+
+    .guide a {
+      color: var(--buoy);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--buoy) 45%, transparent);
+    }
+    .guide a:hover { border-bottom-color: var(--buoy); }
+
+    /* ---- Code ------------------------------------------------- */
+    .guide pre {
+      position: relative;
+      background: var(--deep);
+      color: var(--foam);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      padding: 1rem 1.2rem;
+      overflow-x: auto;
+      margin: 1.2rem 0;
+      border-left: 2px solid var(--buoy);
+    }
+
+    /* One-click copy button, HackMD style */
+    .copy-btn {
+      position: absolute;
+      top: 0.45rem;
+      right: 0.45rem;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: color-mix(in srgb, var(--floor) 65%, transparent);
+      color: var(--foam);
+      border: 1px solid color-mix(in srgb, var(--foam) 30%, transparent);
+      padding: 0.25rem 0.6rem;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .guide pre:hover .copy-btn,
+    .copy-btn:focus-visible { opacity: 1; }
+
+    .copy-btn.done { color: var(--buoy); border-color: var(--buoy); }
+
+    /* Touch screens have no hover: keep the button visible */
+    @media (hover: none) {
+      .copy-btn { opacity: 1; }
+    }
+
+    .guide pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .guide code {
+      font-family: var(--mono);
+      font-size: 0.85em;
+      background: color-mix(in srgb, var(--contour) 25%, transparent);
+      color: var(--ink);
+      padding: 0.1em 0.35em;
+      border-radius: 2px;
+    }
+
+    /* ---- Tables ----------------------------------------------- */
+    .guide table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.4rem 0;
+      font-size: 0.92rem;
+    }
+
+    .guide th {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-align: left;
+      color: var(--buoy);
+      border-bottom: 1px solid var(--contour);
+      padding: 0.5rem 0.8rem 0.5rem 0;
+    }
+
+    .guide td {
+      padding: 0.55rem 0.8rem 0.55rem 0;
+      border-bottom: 1px solid color-mix(in srgb, var(--contour) 40%, transparent);
+      vertical-align: top;
+    }
+
+    .guide td code { white-space: nowrap; }
+
+    /* ---- Footer nav ------------------------------------------- */
+    .guide-foot {
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--contour);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .guide-foot a { border-bottom: none; }
+
+    @media (max-width: 760px) {
+      .guide { padding-top: 7rem; }
+      .guide td code { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-nav" id="top">
+    <nav aria-label="Main navigation">
+      <a class="nav-name" href="/">G. MADAN</a>
+      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links">
+        <li><a href="/index.html#research">Research</a></li>
+        <li><a href="/index.html#publications">Publications</a></li>
+        <li><a href="/index.html#beyond">Beyond Science</a></li>
+        <li><a href="https://egonomics.blog" target="_blank" rel="noopener">Writing &#8599;</a></li>
+        <li><a href="/index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="guide">
+    <header class="guide-header">
+      <p class="eyebrow">FIELD NOTES &middot; REMOTE WORK &middot; JASMIN</p>
+      <h1>tmux on JASMIN: The Complete Idiot's Guide</h1>
+      <p class="guide-lede">A mooring stays on station after the ship sails away.
+      tmux is the mooring; SSH is only the ship. This guide makes remote JASMIN
+      work survive bad Wi-Fi, train tunnels and travel chaos.</p>
+    </header>
+
+    <details class="toc-box">
+      <summary>Contents</summary>
+      <div class="toc">
+<ul>
+<li><a href="#1-the-idea-in-one-minute">1. The idea in one minute</a></li>
+<li><a href="#2-first-check-is-tmux-available">2. First check: is tmux available?</a></li>
+<li><a href="#3-the-single-most-useful-command">3. The single most useful command</a></li>
+<li><a href="#4-detaching-without-killing-anything">4. Detaching without killing anything</a></li>
+<li><a href="#5-what-happens-if-the-internet-dies">5. What happens if the internet dies?</a></li>
+<li><a href="#6-make-connection-ridiculously-easy">6. Make connection ridiculously easy</a></li>
+<li><a href="#7-the-tmux-prefix-key">7. The tmux prefix key</a></li>
+<li><a href="#8-scrollback-the-thing-screen-made-annoying">8. Scrollback: the thing Screen made annoying</a></li>
+<li><a href="#9-search-old-terminal-output">9. Search old terminal output</a></li>
+<li><a href="#10-increase-scrollback-history">10. Increase scrollback history</a></li>
+<li><a href="#11-enable-mouse-and-trackpad-scrolling">11. Enable mouse and trackpad scrolling</a></li>
+<li><a href="#12-recommended-starter-tmuxconf">12. Recommended starter ~/.tmux.conf</a></li>
+<li><a href="#13-windows-multiple-terminals-inside-one-tmux-session">13. Windows: multiple terminals inside one tmux session</a></li>
+<li><a href="#14-rename-windows">14. Rename windows</a></li>
+<li><a href="#15-panes-split-one-window-into-several-terminals">15. Panes: split one window into several terminals</a></li>
+<li><a href="#16-move-between-panes">16. Move between panes</a></li>
+<li><a href="#17-zoom-one-pane-temporarily">17. Zoom one pane temporarily</a></li>
+<li><a href="#18-close-a-pane-or-window">18. Close a pane or window</a></li>
+<li><a href="#19-sessions-separate-entire-projects">19. Sessions: separate entire projects</a></li>
+<li><a href="#20-list-your-tmux-sessions">20. List your tmux sessions</a></li>
+<li><a href="#21-attach-to-a-specific-session">21. Attach to a specific session</a></li>
+<li><a href="#22-attach-even-if-tmux-thinks-the-session-is-already-attached">22. Attach even if tmux thinks the session is already attached</a></li>
+<li><a href="#23-kill-an-old-tmux-session">23. Kill an old tmux session</a></li>
+<li><a href="#24-kill-every-tmux-session">24. Kill every tmux session</a></li>
+<li><a href="#25-a-sensible-jasmin-research-layout">25. A sensible JASMIN research layout</a></li>
+<li><a href="#26-tmux-is-not-a-replacement-for-lotus">26. tmux is not a replacement for LOTUS</a></li>
+<li><a href="#27-protect-ssh-from-unnecessary-idle-disconnects">27. Protect SSH from unnecessary idle disconnects</a></li>
+<li><a href="#28-my-recommended-travel-setup">28. My recommended travel setup</a><ul>
+<li><a href="#start-work">Start work</a></li>
+<li><a href="#internet-dies">Internet dies</a></li>
+<li><a href="#internet-returns">Internet returns</a></li>
+<li><a href="#finished-for-now">Finished for now</a></li>
+</ul>
+</li>
+<li><a href="#29-optional-make-tmux-start-automatically-whenever-you-ssh">29. Optional: make tmux start automatically whenever you SSH</a></li>
+<li><a href="#30-avoid-nested-tmux-sessions">30. Avoid nested tmux sessions</a></li>
+<li><a href="#31-how-to-know-whether-you-are-inside-tmux">31. How to know whether you are inside tmux</a></li>
+<li><a href="#32-show-session-information">32. Show session information</a></li>
+<li><a href="#33-show-all-windows">33. Show all windows</a></li>
+<li><a href="#34-command-mode">34. Command mode</a></li>
+<li><a href="#35-copying-text-from-tmux">35. Copying text from tmux</a></li>
+<li><a href="#36-resize-panes">36. Resize panes</a></li>
+<li><a href="#37-turn-panes-into-sensible-layouts">37. Turn panes into sensible layouts</a></li>
+<li><a href="#38-move-a-pane-around">38. Move a pane around</a></li>
+<li><a href="#39-session-hierarchy-explained">39. Session hierarchy explained</a></li>
+<li><a href="#40-a-realistic-amoc-example">40. A realistic AMOC example</a></li>
+<li><a href="#41-what-survives-and-what-does-not">41. What survives and what does not?</a><ul>
+<li><a href="#survives-an-ssh-disconnect">Survives an SSH disconnect</a></li>
+<li><a href="#does-not-survive-a-reboot-of-the-remote-machine">Does not survive a reboot of the remote machine</a></li>
+</ul>
+</li>
+<li><a href="#42-a-process-is-stuck-what-do-i-do">42. A process is stuck. What do I do?</a></li>
+<li><a href="#43-ssh-died-and-tmux-says-the-session-is-attached-somewhere">43. SSH died and tmux says the session is attached somewhere</a></li>
+<li><a href="#44-i-accidentally-detached-did-i-lose-anything">44. I accidentally detached. Did I lose anything?</a></li>
+<li><a href="#45-i-closed-my-mac-terminal-window-did-i-lose-anything">45. I closed my Mac Terminal window. Did I lose anything?</a></li>
+<li><a href="#46-i-closed-the-laptop-lid">46. I closed the laptop lid</a></li>
+<li><a href="#47-wi-fi-changed-to-phone-hotspot">47. Wi-Fi changed to phone hotspot</a></li>
+<li><a href="#48-laptop-changed-from-wi-fi-to-mobile-tethering">48. Laptop changed from Wi-Fi to mobile tethering</a></li>
+<li><a href="#49-why-not-simply-rely-on-ssh-keepalive">49. Why not simply rely on SSH keepalive?</a></li>
+<li><a href="#50-why-tmux-rather-than-screen">50. Why tmux rather than Screen?</a></li>
+<li><a href="#51-minimal-command-list-worth-memorising">51. Minimal command list worth memorising</a></li>
+<li><a href="#52-tiny-cheat-sheet">52. Tiny cheat sheet</a><ul>
+<li><a href="#start-or-reconnect">Start or reconnect</a></li>
+<li><a href="#detach">Detach</a></li>
+<li><a href="#list-sessions">List sessions</a></li>
+<li><a href="#force-reattach">Force reattach</a></li>
+<li><a href="#new-window">New window</a></li>
+<li><a href="#rename-window">Rename window</a></li>
+<li><a href="#next-window">Next window</a></li>
+<li><a href="#previous-window">Previous window</a></li>
+<li><a href="#window-chooser">Window chooser</a></li>
+<li><a href="#scroll-back">Scroll back</a></li>
+<li><a href="#exit-scroll-mode">Exit scroll mode</a></li>
+<li><a href="#vertical-split">Vertical split</a></li>
+<li><a href="#horizontal-split">Horizontal split</a></li>
+<li><a href="#change-pane">Change pane</a></li>
+<li><a href="#zoom-pane">Zoom pane</a></li>
+<li><a href="#close-shellpane">Close shell/pane</a></li>
+</ul>
+</li>
+<li><a href="#53-my-recommended-final-setup">53. My recommended final setup</a><ul>
+<li><a href="#on-jasmin">On JASMIN</a></li>
+<li><a href="#on-your-mac">On your Mac</a></li>
+</ul>
+</li>
+<li><a href="#54-the-workflow-i-would-actually-use">54. The workflow I would actually use</a></li>
+<li><a href="#55-one-final-warning">55. One final warning</a></li>
+<li><a href="#56-emergency-recovery-box">56. Emergency recovery box</a><ul>
+<li><a href="#where-did-my-session-go">"Where did my session go?"</a></li>
+<li><a href="#it-exists-get-me-back-in">"It exists. Get me back in."</a></li>
+<li><a href="#it-says-it-is-already-attached">"It says it is already attached."</a></li>
+<li><a href="#there-is-no-session">"There is no session."</a></li>
+<li><a href="#i-cannot-scroll">"I cannot scroll."</a></li>
+<li><a href="#my-panes-are-a-mess">"My panes are a mess."</a></li>
+<li><a href="#one-pane-is-too-small">"One pane is too small."</a></li>
+<li><a href="#i-just-want-to-leave-without-killing-anything">"I just want to leave without killing anything."</a></li>
+</ul>
+</li>
+<li><a href="#57-if-you-remember-only-five-things">57. If you remember only five things</a></li>
+<li><a href="#58-export-terminal-history-into-a-text-file">58. Export terminal history into a text file</a><ul>
+<li><a href="#export-the-current-pane">Export the current pane</a></li>
+<li><a href="#export-every-window-and-pane-in-the-current-session">Export every window and pane in the current session</a></li>
+<li><a href="#how-much-history-is-actually-available">How much history is actually available?</a></li>
+<li><a href="#optional-bash-shortcut-tmuxsave">Optional Bash shortcut: tmuxsave</a></li>
+</ul>
+</li>
+<li><a href="#59-continuous-recording-manually-start-and-stop-a-live-log">59. Continuous recording: manually start and stop a live log</a></li>
+<li><a href="#60-automatically-record-every-future-tmux-session">60. Automatically record every future tmux session</a><ul>
+<li><a href="#step-1-create-the-helper">Step 1: create the helper</a></li>
+<li><a href="#step-2-add-the-hooks-to-your-existing-tmuxconf">Step 2: add the hooks to your existing ~/.tmux.conf</a></li>
+<li><a href="#step-3-test-with-a-disposable-session">Step 3: test with a disposable session</a></li>
+<li><a href="#enable-logging-for-sessions-that-already-exist">Enable logging for sessions that already exist</a></li>
+<li><a href="#verify-and-monitor">Verify and monitor</a></li>
+<li><a href="#disable-automatic-logging">Disable automatic logging</a></li>
+</ul>
+</li>
+<li><a href="#61-what-the-live-recording-does-and-does-not-guarantee">61. What the live recording does and does not guarantee</a><ul>
+<li><a href="#logging-cheat-sheet">Logging cheat sheet</a></li>
+</ul>
+</li>
+</ul>
+</div>
+
+    </details>
+
+    <p>This guide is written for one very specific goal:</p>
+<blockquote>
+<p><strong>Make remote terminal work on JASMIN survive bad Wi-Fi, train tunnels, mobile-network handovers, accidental terminal closure, and general travel chaos.</strong></p>
+</blockquote>
+<p>If your SSH connection dies, your <code>tmux</code> session stays alive on JASMIN. You reconnect later and continue where you left off.</p>
+<p>This guide assumes you already have a working SSH command for JASMIN, for example:</p>
+<pre><code class="language-bash">ssh jasmin
+</code></pre>
+<p>If your alias or hostname is different, replace <code>jasmin</code> with whatever you normally use.</p>
+<p><strong>Updated 30 November 2026:</strong> <a href="#58-export-terminal-history-into-a-text-file">Export terminal history</a>, <a href="#59-continuous-recording-manually-start-and-stop-a-live-log">manual live recording</a>, <a href="#60-automatically-record-every-future-tmux-session">automatic per-session logs</a>, and <a href="#61-what-the-live-recording-does-and-does-not-guarantee">logging limitations and cheat sheet</a>.</p>
+<hr />
+<h1 id="1-the-idea-in-one-minute">1. The idea in one minute</h1>
+<p>Normally:</p>
+<pre><code class="language-text">Mac terminal
+    |
+    | SSH
+    |
+JASMIN shell
+</code></pre>
+<p>If SSH dies, the shell dies with it.</p>
+<p>With <code>tmux</code>:</p>
+<pre><code class="language-text">Mac terminal
+    |
+    | SSH
+    |
+JASMIN
+    |
+   tmux
+    |
+    +-- shell
+    +-- Python
+    +-- CDO
+    +-- logs
+    +-- job monitoring
+</code></pre>
+<p>Now the SSH connection is only a temporary window into the <code>tmux</code> session.</p>
+<p>If the internet disappears:</p>
+<pre><code class="language-text">Mac ----X---- JASMIN
+               |
+              tmux
+               |
+          still running
+</code></pre>
+<p>When internet returns:</p>
+<pre><code class="language-bash">ssh jasmin
+tmux attach
+</code></pre>
+<p>and you are back.</p>
+<hr />
+<h1 id="2-first-check-is-tmux-available">2. First check: is tmux available?</h1>
+<p>After logging into JASMIN:</p>
+<pre><code class="language-bash">which tmux
+</code></pre>
+<p>You should get something like:</p>
+<pre><code class="language-text">/usr/bin/tmux
+</code></pre>
+<p>You can also check the version:</p>
+<pre><code class="language-bash">tmux -V
+</code></pre>
+<p>If <code>tmux</code> exists, you are ready.</p>
+<hr />
+<h1 id="3-the-single-most-useful-command">3. The single most useful command</h1>
+<p>Forget everything else for a moment.</p>
+<p>Run:</p>
+<pre><code class="language-bash">tmux new-session -A -s work
+</code></pre>
+<p>This means:</p>
+<ul>
+<li>if a session called <code>work</code> exists, attach to it;</li>
+<li>if it does not exist, create it.</li>
+</ul>
+<p>This is much better than remembering whether you need <code>tmux new</code> or <code>tmux attach</code>.</p>
+<p>For everyday use, this can be your default.</p>
+<pre><code class="language-bash">tmux new-session -A -s work
+</code></pre>
+<p>Think of <code>work</code> as your permanent JASMIN desktop.</p>
+<hr />
+<h1 id="4-detaching-without-killing-anything">4. Detaching without killing anything</h1>
+<p>Inside <code>tmux</code>, press:</p>
+<pre><code class="language-text">Ctrl-b
+</code></pre>
+<p>release both keys, then press:</p>
+<pre><code class="language-text">d
+</code></pre>
+<p>So the sequence is:</p>
+<pre><code class="language-text">Ctrl-b d
+</code></pre>
+<p>You should see something like:</p>
+<pre><code class="language-text">[detached from work]
+</code></pre>
+<p>Your shell is still running.</p>
+<p>Your current directory is still there.</p>
+<p>Any interactive program is still running.</p>
+<p>You have simply disconnected your local terminal from the session.</p>
+<p>You can now log out of JASMIN:</p>
+<pre><code class="language-bash">exit
+</code></pre>
+<p>Later:</p>
+<pre><code class="language-bash">ssh jasmin
+tmux new-session -A -s work
+</code></pre>
+<p>and you are back.</p>
+<hr />
+<h1 id="5-what-happens-if-the-internet-dies">5. What happens if the internet dies?</h1>
+<p>Nothing special is required.</p>
+<p>Suppose you are on a train and your SSH connection freezes or eventually shows:</p>
+<pre><code class="language-text">client_loop: send disconnect: Broken pipe
+</code></pre>
+<p>Do not panic.</p>
+<p>When internet returns:</p>
+<pre><code class="language-bash">ssh jasmin
+tmux new-session -A -s work
+</code></pre>
+<p>Your remote shell should still be there.</p>
+<p>This is the main reason to use <code>tmux</code>.</p>
+<hr />
+<h1 id="6-make-connection-ridiculously-easy">6. Make connection ridiculously easy</h1>
+<p>If your normal JASMIN SSH alias is:</p>
+<pre><code class="language-bash">ssh jasmin
+</code></pre>
+<p>you can launch SSH and reattach to <code>tmux</code> in one command:</p>
+<pre><code class="language-bash">ssh -t jasmin 'tmux new-session -A -s work'
+</code></pre>
+<p>The <code>-t</code> tells SSH to allocate an interactive terminal.</p>
+<p>Now add an alias on your <strong>Mac</strong>, not JASMIN.</p>
+<p>Edit:</p>
+<pre><code class="language-bash">nano ~/.zshrc
+</code></pre>
+<p>Add:</p>
+<pre><code class="language-bash">alias jtravel=&quot;ssh -t jasmin 'tmux new-session -A -s work'&quot;
+</code></pre>
+<p>Save the file and reload it:</p>
+<pre><code class="language-bash">source ~/.zshrc
+</code></pre>
+<p>Now your complete JASMIN workflow can be:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>Bad Wi-Fi?</p>
+<p>Run again:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>Train tunnel?</p>
+<p>Run again:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>Laptop slept for half an hour?</p>
+<p>Run again:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>That is the setup I would use while travelling.</p>
+<hr />
+<h1 id="7-the-tmux-prefix-key">7. The tmux prefix key</h1>
+<p>Most <code>tmux</code> commands begin with:</p>
+<pre><code class="language-text">Ctrl-b
+</code></pre>
+<p>This is called the <strong>prefix</strong>.</p>
+<p>You do not normally hold all the keys simultaneously.</p>
+<p>For:</p>
+<pre><code class="language-text">Ctrl-b c
+</code></pre>
+<p>you do:</p>
+<ol>
+<li>hold <code>Ctrl</code>;</li>
+<li>press <code>b</code>;</li>
+<li>release both;</li>
+<li>press <code>c</code>.</li>
+</ol>
+<p>Throughout this guide:</p>
+<pre><code class="language-text">Ctrl-b X
+</code></pre>
+<p>means exactly that.</p>
+<hr />
+<h1 id="8-scrollback-the-thing-screen-made-annoying">8. Scrollback: the thing Screen made annoying</h1>
+<p>This is one of the biggest reasons to prefer <code>tmux</code>.</p>
+<p>To enter scrollback mode:</p>
+<pre><code class="language-text">Ctrl-b [
+</code></pre>
+<p>Now you can move through old terminal output.</p>
+<p>Useful movement:</p>
+<pre><code class="language-text">Up / Down
+Page Up / Page Down
+</code></pre>
+<p>If vi-style navigation is enabled:</p>
+<pre><code class="language-text">k       up
+j       down
+Ctrl-u  half page up
+Ctrl-d  half page down
+g       top
+G       bottom
+</code></pre>
+<p>Exit scrollback mode with:</p>
+<pre><code class="language-text">q
+</code></pre>
+<p>or:</p>
+<pre><code class="language-text">Esc
+</code></pre>
+<p>With mouse support enabled, trackpad scrolling becomes much easier. We will enable that below.</p>
+<hr />
+<h1 id="9-search-old-terminal-output">9. Search old terminal output</h1>
+<p>Enter copy mode:</p>
+<pre><code class="language-text">Ctrl-b [
+</code></pre>
+<p>Then, with vi-style keys:</p>
+<pre><code class="language-text">/
+</code></pre>
+<p>Type what you want to search for:</p>
+<pre><code class="language-text">ERROR
+</code></pre>
+<p>or:</p>
+<pre><code class="language-text">Traceback
+</code></pre>
+<p>or:</p>
+<pre><code class="language-text">HadGEM3
+</code></pre>
+<p>Press Enter.</p>
+<p>Press:</p>
+<pre><code class="language-text">n
+</code></pre>
+<p>for the next match.</p>
+<p>This is extremely useful for long:</p>
+<ul>
+<li>Python tracebacks;</li>
+<li><code>ncdump</code> output;</li>
+<li>CDO output;</li>
+<li>LOTUS logs;</li>
+<li>file listings;</li>
+<li>command histories.</li>
+</ul>
+<hr />
+<h1 id="10-increase-scrollback-history">10. Increase scrollback history</h1>
+<p>By default, <code>tmux</code> remembers a finite number of lines.</p>
+<p>I recommend a large history buffer.</p>
+<p>Create or edit:</p>
+<pre><code class="language-bash">nano ~/.tmux.conf
+</code></pre>
+<p>Add:</p>
+<pre><code class="language-tmux">set -g history-limit 100000
+</code></pre>
+<p>Now each pane can retain up to 100,000 lines of terminal output.</p>
+<p>If you regularly inspect enormous logs, you could use:</p>
+<pre><code class="language-tmux">set -g history-limit 200000
+</code></pre>
+<p>There is little reason to make it absurdly large unless you actually need it. Changes to <code>history-limit</code> apply to newly created panes, not existing ones. To preserve output beyond this finite buffer, see Sections 58–61 on history export and live recording.</p>
+<hr />
+<h1 id="11-enable-mouse-and-trackpad-scrolling">11. Enable mouse and trackpad scrolling</h1>
+<p>Also add this to:</p>
+<pre><code class="language-text">~/.tmux.conf
+</code></pre>
+<pre><code class="language-tmux">set -g mouse on
+</code></pre>
+<p>Now your mouse or Mac trackpad can:</p>
+<ul>
+<li>scroll through history;</li>
+<li>select panes;</li>
+<li>resize panes;</li>
+<li>select windows in many terminal setups.</li>
+</ul>
+<p>For travel and laptop work, this is worth enabling.</p>
+<hr />
+<h1 id="12-recommended-starter-tmuxconf">12. Recommended starter ~/.tmux.conf</h1>
+<p>Here is a sensible minimal configuration.</p>
+<p>On JASMIN:</p>
+<pre><code class="language-bash">nano ~/.tmux.conf
+</code></pre>
+<p>Paste:</p>
+<pre><code class="language-tmux"># Large scrollback history
+set -g history-limit 100000
+
+# Enable mouse and trackpad support
+set -g mouse on
+
+# Use vi-style keys in copy mode
+setw -g mode-keys vi
+
+# Start window numbering from 1 instead of 0
+set -g base-index 1
+setw -g pane-base-index 1
+
+# Renumber windows after one is closed
+set -g renumber-windows on
+
+# Reduce delay after pressing Esc
+set -sg escape-time 10
+
+# Keep more useful terminal information
+set -g status-interval 5
+</code></pre>
+<p>Save it.</p>
+<p>If you already have a <code>tmux</code> session running, reload the config without restarting <code>tmux</code>:</p>
+<pre><code class="language-text">Ctrl-b :
+</code></pre>
+<p>Then type:</p>
+<pre><code class="language-text">source-file ~/.tmux.conf
+</code></pre>
+<p>and press Enter.</p>
+<p>Or from a JASMIN shell:</p>
+<pre><code class="language-bash">tmux source-file ~/.tmux.conf
+</code></pre>
+<p>For automatic session logging, extend this configuration with the helper and hooks in <a href="#60-automatically-record-every-future-tmux-session">Section 60</a>.</p>
+<hr />
+<h1 id="13-windows-multiple-terminals-inside-one-tmux-session">13. Windows: multiple terminals inside one tmux session</h1>
+<p>Think of a <code>tmux</code> <strong>window</strong> like a tab in Terminal.</p>
+<p>Create a new window:</p>
+<pre><code class="language-text">Ctrl-b c
+</code></pre>
+<p>Switch to the next window:</p>
+<pre><code class="language-text">Ctrl-b n
+</code></pre>
+<p>Switch to the previous window:</p>
+<pre><code class="language-text">Ctrl-b p
+</code></pre>
+<p>Jump directly to window 1:</p>
+<pre><code class="language-text">Ctrl-b 1
+</code></pre>
+<p>Window 2:</p>
+<pre><code class="language-text">Ctrl-b 2
+</code></pre>
+<p>and so on.</p>
+<p>List all windows:</p>
+<pre><code class="language-text">Ctrl-b w
+</code></pre>
+<p>You might organise a research session like this:</p>
+<pre><code class="language-text">1 bash
+2 python
+3 cdo
+4 lotus
+5 logs
+</code></pre>
+<hr />
+<h1 id="14-rename-windows">14. Rename windows</h1>
+<p>Rename the current window:</p>
+<pre><code class="language-text">Ctrl-b ,
+</code></pre>
+<p>Then type something meaningful:</p>
+<pre><code class="language-text">python
+</code></pre>
+<p>or:</p>
+<pre><code class="language-text">cdo
+</code></pre>
+<p>or:</p>
+<pre><code class="language-text">lotus
+</code></pre>
+<p>or:</p>
+<pre><code class="language-text">amoc
+</code></pre>
+<p>This is much easier than trying to remember what was running in window 4.</p>
+<hr />
+<h1 id="15-panes-split-one-window-into-several-terminals">15. Panes: split one window into several terminals</h1>
+<p>A <strong>window</strong> is like a tab.</p>
+<p>A <strong>pane</strong> is a split inside that tab.</p>
+<p>Split vertically:</p>
+<pre><code class="language-text">Ctrl-b %
+</code></pre>
+<p>Split horizontally:</p>
+<pre><code class="language-text">Ctrl-b &quot;
+</code></pre>
+<p>You can therefore build something like:</p>
+<pre><code class="language-text">+----------------------+----------------------+
+|                      |                      |
+| Python/IPython       | watch squeue         |
+|                      |                      |
++----------------------+----------------------+
+|                                             |
+| tail -f processing.log                      |
+|                                             |
++---------------------------------------------+
+</code></pre>
+<p>This can be very useful while monitoring analysis jobs.</p>
+<hr />
+<h1 id="16-move-between-panes">16. Move between panes</h1>
+<p>The default way is:</p>
+<pre><code class="language-text">Ctrl-b arrow-key
+</code></pre>
+<p>For example:</p>
+<pre><code class="language-text">Ctrl-b Left
+Ctrl-b Right
+Ctrl-b Up
+Ctrl-b Down
+</code></pre>
+<p>With mouse support enabled, you can also click on a pane.</p>
+<hr />
+<h1 id="17-zoom-one-pane-temporarily">17. Zoom one pane temporarily</h1>
+<p>Suppose you have several panes but want one to temporarily use the entire terminal.</p>
+<p>Press:</p>
+<pre><code class="language-text">Ctrl-b z
+</code></pre>
+<p>Press it again to return.</p>
+<p>This is one of the most useful <code>tmux</code> commands.</p>
+<p>For example:</p>
+<pre><code class="language-text">three-pane monitoring layout
+        |
+Ctrl-b z
+        |
+full-screen Python
+        |
+Ctrl-b z
+        |
+back to three panes
+</code></pre>
+<hr />
+<h1 id="18-close-a-pane-or-window">18. Close a pane or window</h1>
+<p>The safest method is simply:</p>
+<pre><code class="language-bash">exit
+</code></pre>
+<p>inside the shell.</p>
+<p>That closes the current pane.</p>
+<p>If it was the last pane in a window, the window closes.</p>
+<p>You can also kill the current pane with:</p>
+<pre><code class="language-text">Ctrl-b x
+</code></pre>
+<p><code>tmux</code> will ask for confirmation.</p>
+<p>Kill the current window with:</p>
+<pre><code class="language-text">Ctrl-b &amp;
+</code></pre>
+<p>Again, use this carefully.</p>
+<hr />
+<h1 id="19-sessions-separate-entire-projects">19. Sessions: separate entire projects</h1>
+<p>You do not have to keep everything inside one <code>work</code> session.</p>
+<p>For example:</p>
+<pre><code class="language-bash">tmux new -s amoc
+</code></pre>
+<pre><code class="language-bash">tmux new -s downloads
+</code></pre>
+<pre><code class="language-bash">tmux new -s freshwater
+</code></pre>
+<p>List sessions:</p>
+<pre><code class="language-bash">tmux ls
+</code></pre>
+<p>You might see:</p>
+<pre><code class="language-text">amoc: 5 windows
+downloads: 2 windows
+freshwater: 3 windows
+</code></pre>
+<p>Attach to one:</p>
+<pre><code class="language-bash">tmux attach -t amoc
+</code></pre>
+<p>or:</p>
+<pre><code class="language-bash">tmux attach -t freshwater
+</code></pre>
+<p>For most people, one permanent session called <code>work</code> is enough.</p>
+<p>For complicated research projects, multiple named sessions can be very clean.</p>
+<hr />
+<h1 id="20-list-your-tmux-sessions">20. List your tmux sessions</h1>
+<p>From a normal JASMIN shell:</p>
+<pre><code class="language-bash">tmux ls
+</code></pre>
+<p>Example:</p>
+<pre><code class="language-text">work: 5 windows (created Fri Sep 18 10:20:00 2026)
+amoc: 3 windows (created Fri Sep 18 09:15:00 2026)
+</code></pre>
+<p>If there are no sessions, you may see:</p>
+<pre><code class="language-text">no server running
+</code></pre>
+<p>That is normal.</p>
+<hr />
+<h1 id="21-attach-to-a-specific-session">21. Attach to a specific session</h1>
+<pre><code class="language-bash">tmux attach -t work
+</code></pre>
+<p>Short version:</p>
+<pre><code class="language-bash">tmux a -t work
+</code></pre>
+<hr />
+<h1 id="22-attach-even-if-tmux-thinks-the-session-is-already-attached">22. Attach even if tmux thinks the session is already attached</h1>
+<p>This is useful after an SSH connection died uncleanly.</p>
+<p>Run:</p>
+<pre><code class="language-bash">tmux attach -d -t work
+</code></pre>
+<p>The <code>-d</code> detaches the old client before attaching your new one.</p>
+<p>This is one of the commands worth remembering.</p>
+<p>If things look weird after a dropped connection:</p>
+<pre><code class="language-bash">tmux attach -d -t work
+</code></pre>
+<p>usually fixes it.</p>
+<hr />
+<h1 id="23-kill-an-old-tmux-session">23. Kill an old tmux session</h1>
+<p>List them:</p>
+<pre><code class="language-bash">tmux ls
+</code></pre>
+<p>Then:</p>
+<pre><code class="language-bash">tmux kill-session -t oldsession
+</code></pre>
+<p>For example:</p>
+<pre><code class="language-bash">tmux kill-session -t test
+</code></pre>
+<p>Be careful.</p>
+<p>Everything running inside that session will be terminated.</p>
+<hr />
+<h1 id="24-kill-every-tmux-session">24. Kill every tmux session</h1>
+<p>You probably should not need this often.</p>
+<pre><code class="language-bash">tmux kill-server
+</code></pre>
+<p>This terminates all your <code>tmux</code> sessions and everything inside them.</p>
+<p>Treat this command like a chainsaw.</p>
+<hr />
+<h1 id="25-a-sensible-jasmin-research-layout">25. A sensible JASMIN research layout</h1>
+<p>For your kind of work, one <code>tmux</code> session might look like:</p>
+<pre><code class="language-text">tmux session: work
+
+Window 1: shell
+    general navigation and file management
+
+Window 2: python
+    IPython or interactive xarray work
+
+Window 3: cdo
+    CDO/NCO/netCDF inspection
+
+Window 4: lotus
+    sbatch / squeue / job management
+
+Window 5: logs
+    tail -f output files
+
+Window 6: editor
+    vim / nano / whatever you use
+</code></pre>
+<p>This gives you a complete persistent JASMIN workspace.</p>
+<p>Disconnect your laptop and the entire arrangement remains.</p>
+<hr />
+<h1 id="26-tmux-is-not-a-replacement-for-lotus">26. tmux is not a replacement for LOTUS</h1>
+<p>This distinction matters.</p>
+<p><code>tmux</code> protects you from:</p>
+<ul>
+<li>Wi-Fi disappearing;</li>
+<li>train tunnels;</li>
+<li>mobile-network switching;</li>
+<li>SSH timeouts;</li>
+<li>closing your local Terminal accidentally;</li>
+<li>putting your laptop to sleep.</li>
+</ul>
+<p>It does <strong>not</strong> protect you from:</p>
+<ul>
+<li>the JASMIN machine rebooting;</li>
+<li>the sci server being taken down;</li>
+<li>the process being killed;</li>
+<li>storage or system failures.</li>
+</ul>
+<p>So this:</p>
+<pre><code class="language-bash">python huge_500_year_calculation.py
+</code></pre>
+<p>inside <code>tmux</code> is safer than running it in a normal SSH shell, but it is still an interactive process on that machine.</p>
+<p>For substantial computation, submit to LOTUS:</p>
+<pre><code class="language-bash">sbatch my_job.sh
+</code></pre>
+<p>Once a job is accepted by the batch system, your laptop connection is irrelevant.</p>
+<p>A good mental model is:</p>
+<pre><code class="language-text">Mac
+ |
+ | SSH
+ |
+JASMIN sci machine
+ |
+ +-- tmux
+ |    |
+ |    +-- editing
+ |    +-- exploration
+ |    +-- quick calculations
+ |    +-- log inspection
+ |
+ +-- sbatch
+      |
+      +-- LOTUS
+           |
+           +-- serious computation
+</code></pre>
+<p>Use <code>tmux</code> for your workspace.</p>
+<p>Use LOTUS for the real heavy lifting.</p>
+<hr />
+<h1 id="27-protect-ssh-from-unnecessary-idle-disconnects">27. Protect SSH from unnecessary idle disconnects</h1>
+<p>This is separate from <code>tmux</code>, but useful.</p>
+<p>On your Mac, edit:</p>
+<pre><code class="language-bash">nano ~/.ssh/config
+</code></pre>
+<p>Inside the host configuration you use for JASMIN, add:</p>
+<pre><code class="language-sshconfig">ServerAliveInterval 30
+ServerAliveCountMax 3
+</code></pre>
+<p>For example:</p>
+<pre><code class="language-sshconfig">Host jasmin
+    HostName YOUR-JASMIN-HOST
+    User YOUR-USERNAME
+
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+</code></pre>
+<p>What this does:</p>
+<ul>
+<li>SSH sends a small keepalive every 30 seconds;</li>
+<li>if three consecutive keepalives fail, SSH decides the connection is dead.</li>
+</ul>
+<p>This helps with idle NAT/router timeouts.</p>
+<p>It does <strong>not</strong> make SSH survive a genuine internet outage.</p>
+<p>That is what <code>tmux</code> is for.</p>
+<hr />
+<h1 id="28-my-recommended-travel-setup">28. My recommended travel setup</h1>
+<p>Once everything is configured, your workflow should become almost embarrassingly simple.</p>
+<h2 id="start-work">Start work</h2>
+<p>On your Mac:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>You land inside:</p>
+<pre><code class="language-text">tmux session: work
+</code></pre>
+<h2 id="internet-dies">Internet dies</h2>
+<p>Do nothing.</p>
+<p>Your local SSH connection may eventually fail.</p>
+<h2 id="internet-returns">Internet returns</h2>
+<p>Run:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>You are back.</p>
+<h2 id="finished-for-now">Finished for now</h2>
+<p>Detach:</p>
+<pre><code class="language-text">Ctrl-b d
+</code></pre>
+<p>Then log out:</p>
+<pre><code class="language-bash">exit
+</code></pre>
+<p>Your <code>tmux</code> workspace remains alive on JASMIN.</p>
+<hr />
+<h1 id="29-optional-make-tmux-start-automatically-whenever-you-ssh">29. Optional: make tmux start automatically whenever you SSH</h1>
+<p>You <em>can</em> configure your shell to automatically enter <code>tmux</code> whenever you log into JASMIN.</p>
+<p>For example, you could put logic into <code>~/.bashrc</code>.</p>
+<p>I do <strong>not</strong> recommend doing this initially.</p>
+<p>It can become confusing when:</p>
+<ul>
+<li>running scripts through SSH;</li>
+<li>using <code>scp</code>;</li>
+<li>using remote commands;</li>
+<li>debugging login issues;</li>
+<li>opening nested shells.</li>
+</ul>
+<p>The explicit alias:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>is cleaner and safer.</p>
+<hr />
+<h1 id="30-avoid-nested-tmux-sessions">30. Avoid nested tmux sessions</h1>
+<p>Suppose you are already inside <code>tmux</code>.</p>
+<p>Do not run:</p>
+<pre><code class="language-bash">tmux new -s something
+</code></pre>
+<p>without thinking.</p>
+<p>You can accidentally create <code>tmux</code> inside <code>tmux</code>.</p>
+<p>Check:</p>
+<pre><code class="language-bash">echo $TMUX
+</code></pre>
+<p>If you get a non-empty result, you are already inside a <code>tmux</code> session.</p>
+<p>You can also look at the bottom status bar.</p>
+<hr />
+<h1 id="31-how-to-know-whether-you-are-inside-tmux">31. How to know whether you are inside tmux</h1>
+<p>Run:</p>
+<pre><code class="language-bash">echo $TMUX
+</code></pre>
+<p>If you are inside <code>tmux</code>, you will see something like:</p>
+<pre><code class="language-text">/tmp/tmux-12345/default,1234,0
+</code></pre>
+<p>If nothing appears, you are not inside <code>tmux</code>.</p>
+<hr />
+<h1 id="32-show-session-information">32. Show session information</h1>
+<p>Inside <code>tmux</code>:</p>
+<pre><code class="language-text">Ctrl-b s
+</code></pre>
+<p>This shows your session tree.</p>
+<p>You can navigate and choose another session.</p>
+<p>For simple use, <code>tmux ls</code> from a shell is often easier.</p>
+<hr />
+<h1 id="33-show-all-windows">33. Show all windows</h1>
+<p>Inside <code>tmux</code>:</p>
+<pre><code class="language-text">Ctrl-b w
+</code></pre>
+<p>This gives you an interactive window chooser.</p>
+<p>Very useful once you have many windows open.</p>
+<hr />
+<h1 id="34-command-mode">34. Command mode</h1>
+<p>Press:</p>
+<pre><code class="language-text">Ctrl-b :
+</code></pre>
+<p>You will get a <code>tmux</code> command prompt at the bottom.</p>
+<p>Examples:</p>
+<pre><code class="language-text">source-file ~/.tmux.conf
+</code></pre>
+<pre><code class="language-text">set -g mouse on
+</code></pre>
+<pre><code class="language-text">set -g history-limit 100000
+</code></pre>
+<p>This is useful for changing settings without restarting.</p>
+<hr />
+<h1 id="35-copying-text-from-tmux">35. Copying text from tmux</h1>
+<p>There are two different concepts:</p>
+<ol>
+<li>copying using your Mac terminal;</li>
+<li>copying using <code>tmux</code> copy mode.</li>
+</ol>
+<p>For simple copying, your mouse and terminal's normal selection may be enough.</p>
+<p>For text far back in history:</p>
+<pre><code class="language-text">Ctrl-b [
+</code></pre>
+<p>Navigate to the text.</p>
+<p>If using vi mode:</p>
+<pre><code class="language-text">Space
+</code></pre>
+<p>begins selection.</p>
+<p>Move to extend the selection.</p>
+<p>Then:</p>
+<pre><code class="language-text">Enter
+</code></pre>
+<p>copies the selected text into the <code>tmux</code> buffer.</p>
+<p>You can inspect tmux buffers with:</p>
+<pre><code class="language-bash">tmux list-buffers
+</code></pre>
+<p>Clipboard integration between a remote Linux machine and macOS can get more complicated, so do not worry about it until you actually need it.</p>
+<p>For most ordinary work, selecting with the mouse is easier.</p>
+<hr />
+<h1 id="36-resize-panes">36. Resize panes</h1>
+<p>With mouse support enabled, drag the pane border.</p>
+<p>From the keyboard, you can enter command mode:</p>
+<pre><code class="language-text">Ctrl-b :
+</code></pre>
+<p>and use commands such as:</p>
+<pre><code class="language-text">resize-pane -L 5
+</code></pre>
+<pre><code class="language-text">resize-pane -R 5
+</code></pre>
+<pre><code class="language-text">resize-pane -U 5
+</code></pre>
+<pre><code class="language-text">resize-pane -D 5
+</code></pre>
+<p>For daily use, mouse resizing is easier.</p>
+<hr />
+<h1 id="37-turn-panes-into-sensible-layouts">37. Turn panes into sensible layouts</h1>
+<p>Press:</p>
+<pre><code class="language-text">Ctrl-b Space
+</code></pre>
+<p>repeatedly.</p>
+<p><code>tmux</code> cycles through predefined pane arrangements.</p>
+<p>This is surprisingly useful when you have made a mess of your splits.</p>
+<hr />
+<h1 id="38-move-a-pane-around">38. Move a pane around</h1>
+<p>If you start using complex pane layouts, <code>tmux</code> can move panes between windows.</p>
+<p>For most users, this is an advanced feature and not worth memorising immediately.</p>
+<p>The important idea is simply:</p>
+<pre><code class="language-text">session
+  |
+  +-- windows
+        |
+        +-- panes
+</code></pre>
+<hr />
+<h1 id="39-session-hierarchy-explained">39. Session hierarchy explained</h1>
+<p>The three important levels are:</p>
+<pre><code class="language-text">tmux server
+    |
+    +-- session: work
+    |      |
+    |      +-- window 1
+    |      |      |
+    |      |      +-- pane 1
+    |      |      +-- pane 2
+    |      |
+    |      +-- window 2
+    |
+    +-- session: amoc
+           |
+           +-- window 1
+</code></pre>
+<p>You usually do not need to think about the server.</p>
+<p>The practical hierarchy is:</p>
+<pre><code class="language-text">session -&gt; window -&gt; pane
+</code></pre>
+<p>Think:</p>
+<pre><code class="language-text">project -&gt; terminal tab -&gt; split terminal
+</code></pre>
+<hr />
+<h1 id="40-a-realistic-amoc-example">40. A realistic AMOC example</h1>
+<p>You log in:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>Your <code>work</code> session opens.</p>
+<p>Window 1:</p>
+<pre><code class="language-bash">cd /gws/...
+</code></pre>
+<p>Window 2:</p>
+<pre><code class="language-bash">ipython
+</code></pre>
+<p>Window 3:</p>
+<pre><code class="language-bash">ncdump -h amoc_strength.nc
+</code></pre>
+<p>Window 4:</p>
+<pre><code class="language-bash">watch -n 10 'squeue -u $USER'
+</code></pre>
+<p>Window 5:</p>
+<pre><code class="language-bash">tail -f amoc_processing.log
+</code></pre>
+<p>Now your train enters a tunnel.</p>
+<p>SSH dies.</p>
+<p>Twenty minutes later you have signal.</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>All five windows still exist.</p>
+<p>That is the entire point.</p>
+<hr />
+<h1 id="41-what-survives-and-what-does-not">41. What survives and what does not?</h1>
+<h2 id="survives-an-ssh-disconnect">Survives an SSH disconnect</h2>
+<p>Usually:</p>
+<ul>
+<li>your shell;</li>
+<li>current directory;</li>
+<li>shell environment;</li>
+<li>running interactive processes;</li>
+<li>editors;</li>
+<li>Python/IPython;</li>
+<li>logs being watched;</li>
+<li>terminal layouts;</li>
+<li>pane arrangements;</li>
+<li>window names.</li>
+</ul>
+<h2 id="does-not-survive-a-reboot-of-the-remote-machine">Does not survive a reboot of the remote machine</h2>
+<p>Normally:</p>
+<ul>
+<li>the <code>tmux</code> server;</li>
+<li>your tmux sessions;</li>
+<li>interactive processes inside them.</li>
+</ul>
+<p>If the remote machine restarts, the session is gone.</p>
+<p>For jobs that must survive machine changes, use the batch system.</p>
+<hr />
+<h1 id="42-a-process-is-stuck-what-do-i-do">42. A process is stuck. What do I do?</h1>
+<p>Inside the relevant pane:</p>
+<pre><code class="language-text">Ctrl-c
+</code></pre>
+<p>This sends the usual interrupt signal to the foreground process.</p>
+<p><code>tmux</code> changes nothing about normal shell process control.</p>
+<p>If that does not work, investigate the process normally.</p>
+<hr />
+<h1 id="43-ssh-died-and-tmux-says-the-session-is-attached-somewhere">43. SSH died and tmux says the session is attached somewhere</h1>
+<p>Run:</p>
+<pre><code class="language-bash">tmux attach -d -t work
+</code></pre>
+<p>This is the standard recovery command.</p>
+<p>It means:</p>
+<blockquote>
+<p>detach whoever tmux thinks is attached and attach me instead.</p>
+</blockquote>
+<hr />
+<h1 id="44-i-accidentally-detached-did-i-lose-anything">44. I accidentally detached. Did I lose anything?</h1>
+<p>No.</p>
+<p>Reconnect or reattach:</p>
+<pre><code class="language-bash">tmux new-session -A -s work
+</code></pre>
+<hr />
+<h1 id="45-i-closed-my-mac-terminal-window-did-i-lose-anything">45. I closed my Mac Terminal window. Did I lose anything?</h1>
+<p>If you were inside <code>tmux</code>, probably not.</p>
+<p>Open Terminal again:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<hr />
+<h1 id="46-i-closed-the-laptop-lid">46. I closed the laptop lid</h1>
+<p>Your SSH connection may survive, freeze, or die depending on timing and networking.</p>
+<p>It does not matter.</p>
+<p>When you reopen the laptop:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>If the old SSH connection is still alive, fine.</p>
+<p>If not, a new connection attaches to the same server-side <code>tmux</code> session.</p>
+<hr />
+<h1 id="47-wi-fi-changed-to-phone-hotspot">47. Wi-Fi changed to phone hotspot</h1>
+<p>The original SSH TCP connection will often die because your network path and IP address changed.</p>
+<p>Again:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>Your <code>tmux</code> session does not care.</p>
+<hr />
+<h1 id="48-laptop-changed-from-wi-fi-to-mobile-tethering">48. Laptop changed from Wi-Fi to mobile tethering</h1>
+<p>Same answer.</p>
+<p>The SSH connection may die.</p>
+<p>The <code>tmux</code> session remains on JASMIN.</p>
+<p>Reconnect.</p>
+<hr />
+<h1 id="49-why-not-simply-rely-on-ssh-keepalive">49. Why not simply rely on SSH keepalive?</h1>
+<p>Because keepalive cannot preserve a TCP connection when the underlying network genuinely disappears.</p>
+<p>Keepalive helps with:</p>
+<ul>
+<li>idle router timeouts;</li>
+<li>NAT expiry;</li>
+<li>detecting dead connections.</li>
+</ul>
+<p><code>tmux</code> protects the actual work environment.</p>
+<p>Use both.</p>
+<hr />
+<h1 id="50-why-tmux-rather-than-screen">50. Why tmux rather than Screen?</h1>
+<p>Both survive SSH disconnections.</p>
+<p><code>tmux</code> is generally nicer for:</p>
+<ul>
+<li>scrollback;</li>
+<li>mouse support;</li>
+<li>panes;</li>
+<li>status information;</li>
+<li>scripting;</li>
+<li>session management;</li>
+<li>multiple windows;</li>
+<li>modern configuration.</li>
+</ul>
+<p>If all you need is:</p>
+<pre><code class="language-text">start shell
+disconnect
+reconnect
+</code></pre>
+<p>then Screen and tmux both work.</p>
+<p>For a persistent research workspace with several shells and long output histories, <code>tmux</code> is much more pleasant.</p>
+<hr />
+<h1 id="51-minimal-command-list-worth-memorising">51. Minimal command list worth memorising</h1>
+<p>Honestly, you only need about ten commands at first.</p>
+<pre><code class="language-text">tmux new-session -A -s work
+    create or reattach to your main session
+
+Ctrl-b d
+    detach
+
+Ctrl-b c
+    create a window
+
+Ctrl-b n
+    next window
+
+Ctrl-b p
+    previous window
+
+Ctrl-b ,
+    rename window
+
+Ctrl-b [
+    enter scrollback/copy mode
+
+Ctrl-b %
+    split vertically
+
+Ctrl-b &quot;
+    split horizontally
+
+Ctrl-b z
+    zoom/unzoom current pane
+
+Ctrl-b arrow
+    move between panes
+</code></pre>
+<p>Outside <code>tmux</code>:</p>
+<pre><code class="language-bash">tmux ls
+</code></pre>
+<p>and:</p>
+<pre><code class="language-bash">tmux attach -d -t work
+</code></pre>
+<p>Those will cover most of your life.</p>
+<hr />
+<h1 id="52-tiny-cheat-sheet">52. Tiny cheat sheet</h1>
+<h2 id="start-or-reconnect">Start or reconnect</h2>
+<pre><code class="language-bash">tmux new-session -A -s work
+</code></pre>
+<h2 id="detach">Detach</h2>
+<pre><code class="language-text">Ctrl-b d
+</code></pre>
+<h2 id="list-sessions">List sessions</h2>
+<pre><code class="language-bash">tmux ls
+</code></pre>
+<h2 id="force-reattach">Force reattach</h2>
+<pre><code class="language-bash">tmux attach -d -t work
+</code></pre>
+<h2 id="new-window">New window</h2>
+<pre><code class="language-text">Ctrl-b c
+</code></pre>
+<h2 id="rename-window">Rename window</h2>
+<pre><code class="language-text">Ctrl-b ,
+</code></pre>
+<h2 id="next-window">Next window</h2>
+<pre><code class="language-text">Ctrl-b n
+</code></pre>
+<h2 id="previous-window">Previous window</h2>
+<pre><code class="language-text">Ctrl-b p
+</code></pre>
+<h2 id="window-chooser">Window chooser</h2>
+<pre><code class="language-text">Ctrl-b w
+</code></pre>
+<h2 id="scroll-back">Scroll back</h2>
+<pre><code class="language-text">Ctrl-b [
+</code></pre>
+<h2 id="exit-scroll-mode">Exit scroll mode</h2>
+<pre><code class="language-text">q
+</code></pre>
+<h2 id="vertical-split">Vertical split</h2>
+<pre><code class="language-text">Ctrl-b %
+</code></pre>
+<h2 id="horizontal-split">Horizontal split</h2>
+<pre><code class="language-text">Ctrl-b &quot;
+</code></pre>
+<h2 id="change-pane">Change pane</h2>
+<pre><code class="language-text">Ctrl-b arrow
+</code></pre>
+<h2 id="zoom-pane">Zoom pane</h2>
+<pre><code class="language-text">Ctrl-b z
+</code></pre>
+<h2 id="close-shellpane">Close shell/pane</h2>
+<pre><code class="language-bash">exit
+</code></pre>
+<hr />
+<h1 id="53-my-recommended-final-setup">53. My recommended final setup</h1>
+<h2 id="on-jasmin">On JASMIN</h2>
+<p>Create:</p>
+<pre><code class="language-text">~/.tmux.conf
+</code></pre>
+<p>with:</p>
+<pre><code class="language-tmux">set -g history-limit 100000
+set -g mouse on
+setw -g mode-keys vi
+set -g base-index 1
+setw -g pane-base-index 1
+set -g renumber-windows on
+set -sg escape-time 10
+set -g status-interval 5
+</code></pre>
+<p>For automatic recording of all future sessions, also install the helper and append the hooks in <a href="#60-automatically-record-every-future-tmux-session">Section 60</a>.</p>
+<h2 id="on-your-mac">On your Mac</h2>
+<p>In:</p>
+<pre><code class="language-text">~/.zshrc
+</code></pre>
+<p>add:</p>
+<pre><code class="language-bash">alias jtravel=&quot;ssh -t jasmin 'tmux new-session -A -s work'&quot;
+</code></pre>
+<p>Then:</p>
+<pre><code class="language-bash">source ~/.zshrc
+</code></pre>
+<p>From then on:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>is your normal entrance to JASMIN.</p>
+<hr />
+<h1 id="54-the-workflow-i-would-actually-use">54. The workflow I would actually use</h1>
+<p>At the start of the day:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>Create a few windows:</p>
+<pre><code class="language-text">1 shell
+2 python
+3 cdo
+4 lotus
+5 logs
+</code></pre>
+<p>Do your work normally.</p>
+<p>When stepping away:</p>
+<pre><code class="language-text">Ctrl-b d
+</code></pre>
+<p>When travelling, do not even bother manually detaching if the connection disappears. Just reconnect later:</p>
+<pre><code class="language-bash">jtravel
+</code></pre>
+<p>For serious calculations:</p>
+<pre><code class="language-bash">sbatch job.sh
+</code></pre>
+<p>For interactive work, editing, monitoring and exploration:</p>
+<pre><code class="language-text">tmux
+</code></pre>
+<p>That gives you a clean separation:</p>
+<pre><code class="language-text">tmux  = persistent workspace
+LOTUS = persistent computation
+SSH   = temporary transport
+</code></pre>
+<p>Once you start thinking about the three layers that way, remote work becomes much less fragile.</p>
+<hr />
+<h1 id="55-one-final-warning">55. One final warning</h1>
+<p>Do not confuse:</p>
+<pre><code class="language-text">SSH persistence
+</code></pre>
+<p>with:</p>
+<pre><code class="language-text">process persistence
+</code></pre>
+<p>or:</p>
+<pre><code class="language-text">compute-job persistence
+</code></pre>
+<p>They are different layers.</p>
+<p><code>tmux</code> solves the first problem very well by making your shell independent of SSH.</p>
+<p>It does not turn an interactive sci server into a batch-compute system.</p>
+<p>So the robust architecture is:</p>
+<pre><code class="language-text">Mac
+ |
+ | SSH
+ v
+JASMIN sci server
+ |
+ |-- tmux
+ |    |
+ |    |-- editing
+ |    |-- interactive Python
+ |    |-- quick CDO
+ |    |-- file inspection
+ |    |-- log monitoring
+ |
+ |-- LOTUS submission
+      |
+      |-- long-running analysis
+      |-- expensive computations
+      |-- jobs you absolutely do not want tied to one sci server
+</code></pre>
+<p>That is the setup that makes remote JASMIN work substantially less stressful while travelling.</p>
+<hr />
+<h1 id="56-emergency-recovery-box">56. Emergency recovery box</h1>
+<p>If something goes wrong, try these in order.</p>
+<h2 id="where-did-my-session-go">"Where did my session go?"</h2>
+<pre><code class="language-bash">tmux ls
+</code></pre>
+<h2 id="it-exists-get-me-back-in">"It exists. Get me back in."</h2>
+<pre><code class="language-bash">tmux attach -t work
+</code></pre>
+<h2 id="it-says-it-is-already-attached">"It says it is already attached."</h2>
+<pre><code class="language-bash">tmux attach -d -t work
+</code></pre>
+<h2 id="there-is-no-session">"There is no session."</h2>
+<p>Create one:</p>
+<pre><code class="language-bash">tmux new-session -s work
+</code></pre>
+<p>or simply:</p>
+<pre><code class="language-bash">tmux new-session -A -s work
+</code></pre>
+<h2 id="i-cannot-scroll">"I cannot scroll."</h2>
+<pre><code class="language-text">Ctrl-b [
+</code></pre>
+<p>Then use:</p>
+<pre><code class="language-text">Page Up
+Page Down
+</code></pre>
+<p>Exit with:</p>
+<pre><code class="language-text">q
+</code></pre>
+<p>Also make sure this is in <code>~/.tmux.conf</code>:</p>
+<pre><code class="language-tmux">set -g mouse on
+set -g history-limit 100000
+</code></pre>
+<h2 id="my-panes-are-a-mess">"My panes are a mess."</h2>
+<p>Cycle layouts:</p>
+<pre><code class="language-text">Ctrl-b Space
+</code></pre>
+<h2 id="one-pane-is-too-small">"One pane is too small."</h2>
+<p>Zoom it:</p>
+<pre><code class="language-text">Ctrl-b z
+</code></pre>
+<h2 id="i-just-want-to-leave-without-killing-anything">"I just want to leave without killing anything."</h2>
+<pre><code class="language-text">Ctrl-b d
+</code></pre>
+<hr />
+<h1 id="57-if-you-remember-only-five-things">57. If you remember only five things</h1>
+<pre><code class="language-text">1. jtravel
+
+2. Ctrl-b d
+
+3. Ctrl-b [
+
+4. Ctrl-b c
+
+5. tmux attach -d -t work
+</code></pre>
+<p>Everything else can be looked up later.</p>
+<hr />
+<h1 id="58-export-terminal-history-into-a-text-file">58. Export terminal history into a text file</h1>
+<p>Added 30 November 2026. There are two different kinds of logging:</p>
+<ul>
+<li><code>capture-pane</code>: export the screen and whatever scrollback still exists (a snapshot of the past).</li>
+<li><code>pipe-pane</code>: continuously record new terminal output as it is produced (a live recording of the future).</li>
+</ul>
+<p>Neither requires you to stop the shell, Python, CDO or an active tmux session.</p>
+<h2 id="export-the-current-pane">Export the current pane</h2>
+<p>Run inside the pane you want to export:</p>
+<pre><code class="language-bash">tmux capture-pane -p -J -S - -t &quot;$TMUX_PANE&quot; &gt; tmux_history.txt
+</code></pre>
+<p><code>-p</code> prints to standard output, <code>-J</code> joins lines wrapped by the terminal, and <code>-S -</code> starts at the oldest retained scrollback line. The current visible screen is included. Omit <code>-J</code> if you want to preserve terminal-width wrapping.</p>
+<p>To include the session name and export timestamp:</p>
+<pre><code class="language-bash">tmux capture-pane -p -J -S - -t &quot;$TMUX_PANE&quot; &gt; \
+    &quot;tmux_$(tmux display-message -p -t &quot;$TMUX_PANE&quot; '#S')_$(date +%y%m%d_%H%M%S).txt&quot;
+</code></pre>
+<p>To export a pane in another session, even from a normal SSH shell:</p>
+<pre><code class="language-bash">tmux list-panes -a -F '#S:#I.#P #{pane_id}'
+tmux capture-pane -p -J -S - -t '%3' &gt; pane3_history.txt
+</code></pre>
+<p>Replace <code>%3</code> with the actual pane ID.</p>
+<h2 id="export-every-window-and-pane-in-the-current-session">Export every window and pane in the current session</h2>
+<p>This Bash example produces one text file with headings to identify each pane. Run it inside tmux.</p>
+<pre><code class="language-bash">session=$(tmux display-message -p -t &quot;$TMUX_PANE&quot; '#S')
+sid=$(tmux display-message -p -t &quot;$TMUX_PANE&quot; '#{session_id}')
+out=&quot;tmux_${session}_$(date +%y%m%d_%H%M%S).txt&quot;
+
+(
+    umask 077
+    while IFS= read -r pane; do
+        printf '\n========================================\n'
+        tmux display-message -p -t &quot;$pane&quot; 'Session: #S | Window: #I (#W) | Pane: #P (#{pane_id})'
+        printf '========================================\n'
+        tmux capture-pane -p -J -S - -t &quot;$pane&quot;
+    done &lt; &lt;(tmux list-panes -s -t &quot;$sid&quot; -F '#{pane_id}')
+) &gt; &quot;$out&quot;
+printf 'Saved: %s\n' &quot;$out&quot;
+</code></pre>
+<p>This is a series of snapshots, not a chronologically merged transcript. Output may continue changing while the snapshots are taken.</p>
+<h2 id="how-much-history-is-actually-available">How much history is actually available?</h2>
+<pre><code class="language-bash">tmux show-options -g history-limit
+tmux display-message -p -t &quot;$TMUX_PANE&quot; 'Retained: #{history_size} / #{history_limit} lines'
+</code></pre>
+<p>The default history limit is normally 2,000 lines. Section 10 recommends 100,000. Changing the limit affects new panes, not existing panes. Once old output is discarded, <code>capture-pane</code> cannot recover it. Terminal clears, alternate-screen applications and overwritten screen content can also make a snapshot incomplete.</p>
+<h2 id="optional-bash-shortcut-tmuxsave">Optional Bash shortcut: tmuxsave</h2>
+<p>Add this to your JASMIN <code>~/.bash_aliases</code> (provided your interactive Bash setup sources it):</p>
+<pre><code class="language-bash">tmuxsave() {
+    local session logfile
+    if [[ -z ${TMUX_PANE:-} ]]; then
+        printf 'Run tmuxsave inside tmux.\n' &gt;&amp;2
+        return 1
+    fi
+    session=$(tmux display-message -p -t &quot;$TMUX_PANE&quot; '#S') || return 1
+    logfile=${1:-tmux_${session}_$(date +%y%m%d_%H%M%S).txt}
+    if (umask 077; tmux capture-pane -p -J -S - -t &quot;$TMUX_PANE&quot; &gt; &quot;$logfile&quot;); then
+        printf 'Saved: %s (%s lines)\n' &quot;$logfile&quot; &quot;$(wc -l &lt; &quot;$logfile&quot;)&quot;
+    else
+        printf 'Failed to export history.\n' &gt;&amp;2
+        return 1
+    fi
+}
+</code></pre>
+<pre><code class="language-bash">source ~/.bash_aliases
+tmuxsave
+tmuxsave correlation_analysis.log
+</code></pre>
+<p>These commands overwrite an existing file of the same name; choose a fresh filename if you want to preserve an earlier export.</p>
+<hr />
+<h1 id="59-continuous-recording-manually-start-and-stop-a-live-log">59. Continuous recording: manually start and stop a live log</h1>
+<p>Inside the pane to record:</p>
+<pre><code class="language-bash">tmux pipe-pane -o -t &quot;$TMUX_PANE&quot; 'umask 077; mkdir -p &quot;$HOME/tmux_logs&quot; &amp;&amp; cat &gt;&gt; &quot;$HOME/tmux_logs/manual.log&quot;'
+</code></pre>
+<p>This appends future terminal output, including output generated after SSH disconnects or tmux detaches. It does not backfill scrollback. The <code>-o</code> form is a toggle: if a pipe already exists, calling it again closes that pipe. Check first if you are unsure.</p>
+<p>Stop the current pane's recording explicitly:</p>
+<pre><code class="language-bash">tmux pipe-pane -t &quot;$TMUX_PANE&quot;
+</code></pre>
+<p>Check the status:</p>
+<pre><code class="language-bash">tmux display-message -p -t &quot;$TMUX_PANE&quot; 'Logging: #{pane_pipe}'
+</code></pre>
+<p><code>1</code> means a pipe is active, <code>0</code> means it is not. tmux permits one pipe per pane. The automatic setup below is designed not to interfere with a pipe that already exists.</p>
+<hr />
+<h1 id="60-automatically-record-every-future-tmux-session">60. Automatically record every future tmux session</h1>
+<p>The objective is one live log per named session, in the format:</p>
+<pre><code class="language-text">~/tmux_logs/tmux_&lt;session_name&gt;_&lt;YYMMDD&gt;.log
+</code></pre>
+<p>The date is the session creation date, not the date a new window or pane is opened. For example, sessions created on 30 November 2026:</p>
+<pre><code class="language-text">~/tmux_logs/tmux_amoc_261130.log
+~/tmux_logs/tmux_regridding_261130.log
+~/tmux_logs/tmux_nird_transfer_261130.log
+~/tmux_logs/tmux_correlation_261130.log
+</code></pre>
+<p>All new windows and split panes in a session share its log. This is independent of scrollback and does not need a tmux plugin. The setup uses native hooks plus a small Bash helper on JASMIN, so the hook can explicitly find new panes even when they are created in detached windows. It uses GNU <code>date</code> (standard on Linux), rather than relying on version-specific tmux custom time formatting.</p>
+<h2 id="step-1-create-the-helper">Step 1: create the helper</h2>
+<p>On JASMIN, not the Mac:</p>
+<pre><code class="language-bash">mkdir -p &quot;$HOME/.local/bin&quot;
+mkdir -m 700 -p &quot;$HOME/tmux_logs&quot;
+chmod 700 &quot;$HOME/tmux_logs&quot;
+vi ~/.local/bin/tmux-live-log
+</code></pre>
+<p>Paste the following entire script into the file:</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+socket=${1:?tmux socket required}
+sid=${2:?tmux session ID required}
+tm=(tmux -S &quot;$socket&quot;)
+
+# Find the session's original log name, if already initialised.
+logname=$(&quot;${tm[@]}&quot; show-options -qv -t &quot;$sid&quot; @live_log_name || true)
+if [[ -z $logname ]]; then
+    name=$(&quot;${tm[@]}&quot; display-message -p -t &quot;${sid}:&quot; '#{session_name}')
+    created=$(&quot;${tm[@]}&quot; display-message -p -t &quot;${sid}:&quot; '#{session_created}')
+    stamp=$(date -d &quot;@$created&quot; +%y%m%d)
+    # Normal project names stay unchanged; sanitise unusual filenames.
+    safe_name=$(printf '%s' &quot;$name&quot; | LC_ALL=C tr -c 'A-Za-z0-9_.-' '_')
+    logname=&quot;tmux_${safe_name}_${stamp}.log&quot;
+    &quot;${tm[@]}&quot; set-option -t &quot;$sid&quot; @live_log_name &quot;$logname&quot;
+fi
+
+# Guard the value used to construct a shell command.
+[[ $logname =~ ^tmux_[A-Za-z0-9_.-]+_[0-9]{6}\.log$ ]] || exit 1
+mkdir -p &quot;$HOME/tmux_logs&quot;
+: &gt;&gt; &quot;$HOME/tmux_logs/$logname&quot;
+
+# Explicitly target every pane, including those in detached windows.
+# Check pane_pipe inside tmux, so existing recordings stay untouched.
+while IFS= read -r pane; do
+    [[ $pane =~ ^%[0-9]+$ ]] || continue
+    &quot;${tm[@]}&quot; if-shell -F -t &quot;$pane&quot; '#{==:#{pane_pipe},0}' \
+        &quot;pipe-pane -t $pane 'umask 077; cat &gt;&gt; \&quot;\$HOME/tmux_logs/$logname\&quot;'&quot;
+done &lt; &lt;(&quot;${tm[@]}&quot; list-panes -s -t &quot;$sid&quot; -F '#{pane_id}')
+</code></pre>
+<p>Save it and make it executable:</p>
+<pre><code class="language-bash">chmod 700 ~/.local/bin/tmux-live-log
+bash -n ~/.local/bin/tmux-live-log
+</code></pre>
+<p>No output from <code>bash -n</code> means the Bash syntax check passed.</p>
+<h2 id="step-2-add-the-hooks-to-your-existing-tmuxconf">Step 2: add the hooks to your existing ~/.tmux.conf</h2>
+<p>Do not delete the existing mouse, scrollback or key settings in Sections 12 and 53. Append the following three hooks. Numbered hook entries preserve other hook entries at different indexes; if you already have an entry at index 90, use another unused index.</p>
+<pre><code class="language-tmux"># Automatically log new sessions, windows and split panes.
+set-hook -g session-created[90] { run-shell '&quot;$HOME/.local/bin/tmux-live-log&quot; #{q:socket_path} #{q:session_id}' }
+set-hook -g after-new-window[90] { run-shell '&quot;$HOME/.local/bin/tmux-live-log&quot; #{q:socket_path} #{q:session_id}' }
+set-hook -g after-split-window[90] { run-shell '&quot;$HOME/.local/bin/tmux-live-log&quot; #{q:socket_path} #{q:session_id}' }
+</code></pre>
+<p>Reload without killing any sessions:</p>
+<pre><code class="language-bash">tmux source-file ~/.tmux.conf
+</code></pre>
+<p>Check the installed version with <code>tmux -V</code>. The configuration uses modern tmux syntax (3.x recommended). The commands were checked against the tmux manual but not executed on JASMIN; use the smoke test below before relying on them.</p>
+<h2 id="step-3-test-with-a-disposable-session">Step 3: test with a disposable session</h2>
+<p>From any JASMIN shell connected to the same tmux server:</p>
+<pre><code class="language-bash">tmux new-session -d -s logging_test
+sleep 1
+tmux new-window -d -t logging_test -n second
+sleep 1
+tmux split-window -d -t logging_test:second
+sleep 1
+tmux list-panes -s -t logging_test -F '#S:#I.#P #{pane_id} Logging: #{pane_pipe}'
+</code></pre>
+<p>All three panes should report <code>Logging: 1</code>. Send a harmless test message to each pane and inspect the log:</p>
+<pre><code class="language-bash">while IFS= read -r pane; do
+    tmux send-keys -t &quot;$pane&quot; &quot;echo LOG_TEST_$pane&quot; Enter
+done &lt; &lt;(tmux list-panes -s -t logging_test -F '#{pane_id}')
+sleep 1
+grep -a 'LOG_TEST_' &quot;$HOME/tmux_logs/tmux_logging_test_$(date +%y%m%d).log&quot;
+</code></pre>
+<p>You should see the markers for all three panes (possibly also the echoed commands). Then remove only the disposable session:</p>
+<pre><code class="language-bash">tmux kill-session -t logging_test
+</code></pre>
+<p>The log remains on disk. Do not use <code>tmux kill-server</code> to perform this test.</p>
+<h2 id="enable-logging-for-sessions-that-already-exist">Enable logging for sessions that already exist</h2>
+<p>Reloading the configuration installs hooks for future events but does not retroactively attach logging to existing panes. Enable the entire current session immediately:</p>
+<pre><code class="language-bash">socket=$(tmux display-message -p '#{socket_path}')
+sid=$(tmux display-message -p -t &quot;$TMUX_PANE&quot; '#{session_id}')
+&quot;$HOME/.local/bin/tmux-live-log&quot; &quot;$socket&quot; &quot;$sid&quot;
+</code></pre>
+<p>To enable logging for all existing sessions on this tmux server (run in Bash):</p>
+<pre><code class="language-bash">socket=$(tmux display-message -p '#{socket_path}')
+while IFS= read -r sid; do
+    &quot;$HOME/.local/bin/tmux-live-log&quot; &quot;$socket&quot; &quot;$sid&quot;
+done &lt; &lt;(tmux list-sessions -F '#{session_id}')
+</code></pre>
+<p>Existing panes with a pipe are skipped. If a pane already writes to a manual log, stop its pipe first and then rerun the helper to switch to automatic logging. Export old history separately with Section 58; it is not retroactively included in the live log.</p>
+<h2 id="verify-and-monitor">Verify and monitor</h2>
+<pre><code class="language-bash">tmux list-panes -a -F '#S:#I.#P #{pane_id} | Logging: #{pane_pipe}'
+ls -lh ~/tmux_logs/
+tmux show-options -t amoc -v @live_log_name
+</code></pre>
+<p>Monitor a particular session from a normal SSH shell or a different session:</p>
+<pre><code class="language-bash">tail -f ~/tmux_logs/tmux_amoc_261130.log
+</code></pre>
+<p>Do <strong>not</strong> run <code>tail -f</code> on a session's own log from a pane that writes to that same log: the displayed log output would be logged again, creating a feedback loop.</p>
+<p>Search for errors:</p>
+<pre><code class="language-bash">grep -ainE 'error|failed|exception|traceback' ~/tmux_logs/*.log
+</code></pre>
+<p>Check disk usage, particularly if your shell is printing a progress bar or a very verbose CDO/ESGF job:</p>
+<pre><code class="language-bash">du -sh ~/tmux_logs/
+du -ah ~/tmux_logs/ | sort -hr | head -20
+</code></pre>
+<h2 id="disable-automatic-logging">Disable automatic logging</h2>
+<p>Remove the three hook lines from <code>~/.tmux.conf</code>, and unset the previously installed hooks in the running server:</p>
+<pre><code class="language-bash">tmux set-hook -gu 'session-created[90]'
+tmux set-hook -gu 'after-new-window[90]'
+tmux set-hook -gu 'after-split-window[90]'
+</code></pre>
+<p>Existing pipes continue running until explicitly stopped or their panes exit. Stop one with <code>tmux pipe-pane -t '%3'</code> (replace the pane ID). To restart logging later, re-add the hooks and use the helper.</p>
+<hr />
+<h1 id="61-what-the-live-recording-does-and-does-not-guarantee">61. What the live recording does and does not guarantee</h1>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create an ordinary new session</td>
+<td>Hooks enable recording for its first pane</td>
+</tr>
+<tr>
+<td>New window or split pane</td>
+<td>Hooks enable recording for new panes, including detached windows</td>
+</tr>
+<tr>
+<td>Detach, close the Mac or lose SSH</td>
+<td>Recording continues as long as the remote pane and server live</td>
+</tr>
+<tr>
+<td>Clear screen or exceed scrollback limit</td>
+<td>Previously written log bytes remain</td>
+</tr>
+<tr>
+<td>Reattach</td>
+<td>Recording continues</td>
+</tr>
+<tr>
+<td>Rename a session</td>
+<td>Its saved log name remains unchanged, including for future panes</td>
+</tr>
+<tr>
+<td>Reuse the same session name on the same date</td>
+<td>Appends to the same file</td>
+</tr>
+<tr>
+<td>Kill session or remote host failure</td>
+<td>No further recording; already-written data normally remains</td>
+</tr>
+</tbody>
+</table>
+<p>A log contains terminal output, not a perfect reconstruction of every screen or a separate keystroke audit. It normally includes echoed commands, stdout and stderr, but not hidden input or output redirected elsewhere. Very early startup output before a hook attaches can be missed, and very short-lived commands may finish before recording begins. ANSI colours, carriage returns, progress bars and full-screen applications may produce control sequences. Use <code>less -R</code> for coloured logs, or use <code>capture-pane</code> for a plain-text snapshot.</p>
+<p>Multiple panes can write concurrently to the same file, so lines may interleave and do not have automatic timestamps or pane labels. Separate per-pane logs or script-specific logs are better for exact scientific provenance. Linked windows, grouped sessions and panes moved between sessions share the underlying pane and its single existing pipe; the first recording destination is retained. The helper's hooks may re-enable a stopped pane when another window or split is created in its session. The directory is private by default, but logs can still contain echoed credentials, paths, unpublished results and sensitive data: do not commit them to GitHub, and do not log secrets. Storage is not automatically rotated or capped; archive old closed-session logs as needed. Avoid monitoring a live log from its own recorded pane.</p>
+<p>Keep the Python <code>tee</code> logging wrapper, Slurm output/error files and dedicated CDO logs as well. They record a specific process; the tmux log is a broader computational notebook and cannot capture output that never reaches the terminal.</p>
+<h2 id="logging-cheat-sheet">Logging cheat sheet</h2>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Export current pane</td>
+<td><code>tmux capture-pane -p -J -S - &gt; history.txt</code></td>
+</tr>
+<tr>
+<td>Start manual pipe (if not already active)</td>
+<td><code>tmux pipe-pane -o 'cat &gt;&gt; ~/manual.log'</code></td>
+</tr>
+<tr>
+<td>Stop current pipe</td>
+<td><code>tmux pipe-pane</code></td>
+</tr>
+<tr>
+<td>Check all panes</td>
+<td><code>tmux list-panes -a -F '#S:#I.#P #{pane_pipe}'</code></td>
+</tr>
+<tr>
+<td>Reload configuration</td>
+<td><code>tmux source-file ~/.tmux.conf</code></td>
+</tr>
+<tr>
+<td>Inspect log directory size</td>
+<td><code>du -sh ~/tmux_logs/</code></td>
+</tr>
+</tbody>
+</table>
+<p>References: <a href="https://man7.org/linux/man-pages/man1/tmux.1.html">tmux manual</a> (capture-pane, pipe-pane, formats, hooks and history-limit); <a href="https://github.com/tmux/tmux/wiki/Events">tmux events documentation</a>. See also <code>man tmux</code> on JASMIN for the installed version.</p>
+
+    <footer class="guide-foot">
+      <a href="/">&larr; oceanografer.com</a>
+    </footer>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+(function () {
+  document.querySelectorAll('.guide pre').forEach(function (pre) {
+    var btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.type = 'button';
+    btn.textContent = 'copy';
+    btn.setAttribute('aria-label', 'Copy code to clipboard');
+    btn.addEventListener('click', function () {
+      var code = pre.querySelector('code');
+      var text = (code ? code.innerText : pre.innerText).replace(/\n$/, '');
+      function flash() {
+        btn.textContent = 'copied';
+        btn.classList.add('done');
+        setTimeout(function () {
+          btn.textContent = 'copy';
+          btn.classList.remove('done');
+        }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(flash, function () { fallback(); flash(); });
+      } else {
+        fallback();
+        flash();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+      }
+    });
+    pre.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>

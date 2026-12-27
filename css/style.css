@@ -62,13 +62,35 @@ body {
   justify-content: space-between;
 }
 
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
 .nav-name {
   font-family: var(--mono);
   font-weight: 500;
-  font-size: 0.85rem;
-  letter-spacing: 0.18em;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
   color: var(--ink);
   text-decoration: none;
+}
+
+.nav-name span { color: var(--buoy); }
+
+.nav-rule {
+  height: 22px;
+  border-left: 1px solid var(--contour);
+}
+
+.nav-sub {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  white-space: nowrap;
 }
 
 .nav-links {
@@ -363,6 +385,8 @@ footer p {
   .depth-rail { display: none; }
 
   .panel { padding: 5rem 1.25rem; }
+	
+  .nav-rule, .nav-sub { display: none; }
 
   .nav-toggle {
     display: flex;

@@ -212,3 +212,17 @@ footer span{padding:0 5px;color:var(--accent)}
 .annual-toggle input{accent-color:#ffd166;cursor:pointer;margin:0;width:14px;height:14px;flex:none}
 .annual-toggle input:checked+span{color:#ffd166}
 .annual-toggle:hover{color:var(--fg)}
+
+/* Two scientifically distinct modes, one shared visual language. */
+.rail{overflow-y:auto}
+.nav-group-label{margin:16px 0 2px;padding:0 12px;color:var(--faint);font:500 10px/1.4 var(--mono);letter-spacing:.13em}
+nav button.segment-nav{font-weight:500;color:var(--fg);border-left:2px solid var(--data)}
+nav button[data-tab="archive"]{border-left-color:var(--accent)}
+nav button.subnav{padding-left:24px;font-size:12px}
+.segment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:16px 0 30px}
+.feature.segment-feature{min-height:158px;align-items:flex-start;padding:24px 23px;border-top:3px solid var(--data);background:linear-gradient(145deg,#103540,#0c2733)}
+.feature.segment-feature.archive-feature{border-top-color:var(--accent);background:linear-gradient(145deg,#20323a,#0c2733)}
+.segment-feature strong{font:400 clamp(23px,2.5vw,32px)/1.2 var(--serif);margin-bottom:10px}
+.segment-feature span{font-size:14px;line-height:1.55}
+@media(max-width:740px){.rail{overflow:visible}.nav-group-label{display:none}nav button.subnav{padding-left:12px}}
+@media(max-width:640px){.segment-grid{grid-template-columns:1fr}.feature.segment-feature{min-height:126px;padding:18px}}

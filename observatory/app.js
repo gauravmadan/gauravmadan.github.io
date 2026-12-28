@@ -3,6 +3,9 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 const content=document.querySelector('#content'), status=document.querySelector('#status');
 let data={series:[],maps:[],figures:[]}, active='overview';
 const SOURCES=[
+ ['NOAA NCEP GFS','https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast','Four initial-time analysis fields per UTC day; no future forecasts. GFS / ERA5 departures include cross-product differences.'],
+ ['Copernicus Marine operational ocean physics','https://data.marine.copernicus.eu/product/GLOBAL_ANALYSISFORECAST_PHY_001_024/description','Past valid-time model temperature and salinity; provisional fields are revisited after 22 days. Not direct observations.'],
+ ['Met Office OSTIA','https://data.marine.copernicus.eu/product/SST_GLO_SST_L4_NRT_OBSERVATIONS_010_001/description','Daily 0.05° foundation SST analysis from satellite and in-situ observations.'],
  ['ECMWF / Copernicus Climate Pulse','https://climate.copernicus.eu/climate-pulse','Daily global surface air temperature and anomaly; use the published date and reference.'],
  ['NOAA OISST','https://www.ncei.noaa.gov/products/optimum-interpolation-sst','Daily SST; preliminary fields can be revised.'],
  ['NSIDC Sea Ice Index','https://nsidc.org/data/g02135','Sea ice extent; concentration maps are a separate product.'],
@@ -24,7 +27,13 @@ const INDIA_LINKS=[
  ['CPCB / OGD India','https://data.gov.in/resource/real-time-air-quality-index-various-locations','Station pollutant fields; Government Open Data License – India.'],
  
 ];
-const labels={climate:['Global climate','Atmospheric temperature, greenhouse gases and coupled climate variability.'],ocean:['Ocean state','Satellite altimetry, sea surface anomalies and the ocean interior.'],circulation:['Atlantic overturning','Records from sustained observing arrays. Published transport observations, not live estimates.'],cryosphere:['Cryosphere','Sea ice extent and concentration across both polar regions.'],research:['CMIP6 & DAMIP','Selected publication-approved annual model ensemble diagnostics.'],methods:['Sources & methods','Every product retains its source, reference period and temporal context.']};
+const labels={
+ operational:['Near-real-time observatory','The latest available analyses, observations and model fields. Product-specific dates, no future forecasts.'],
+ archive:['Historical climate archive','Sustained observations, reanalyses and released records for climate variability and change.'],
+ 'live-climate':['Atmosphere now','GFS initial-time analyses and ERA5-based monitoring. Each product retains its reference and valid date.'],
+ 'live-ocean':['Ocean now','Satellite, Argo and operational ocean model diagnostics. Separate products, never spliced.'],
+ 'live-cryosphere':['Sea ice now','Latest available Arctic and Antarctic extent and polar stereographic concentration maps.'],
+ climate:['Global climate','Atmospheric temperature, greenhouse gases and coupled climate variability.'],ocean:['Ocean state','Satellite altimetry, sea surface anomalies and the ocean interior.'],circulation:['Atlantic overturning','Records from sustained observing arrays. Published transport observations, not live estimates.'],cryosphere:['Cryosphere','Sea ice extent and concentration across both polar regions.'],research:['CMIP6 & DAMIP','Selected publication-approved annual model ensemble diagnostics.'],methods:['Sources & methods','Every product retains its source, reference period and temporal context.']};
 const normdate=v=>v?String(v).slice(0,10):'Not available';
 function dataAge(date){
  const t=Date.parse(normdate(date)+'T00:00:00Z');
@@ -41,6 +50,12 @@ function empty(text){const e=el('div','empty');e.append(el('b','','Awaiting firs
 function title(tab){const d=el('div','page-title');d.append(el('div','kicker','EARTH SYSTEM OBSERVATORY'),el('h1','',labels[tab][0]),el('p','',labels[tab][1]));content.append(d)}
 function hero(){const box=el('div','hero'),body=el('div');body.append(el('div','kicker','OCEAN · ATMOSPHERE · CRYOSPHERE'),el('h1','','The changing Earth, observed.'),el('p','','A scientific view of the climate system, from the atmosphere to the deep ocean. Explore observations, operational products and the records that constrain our understanding of a changing planet.'));const orb=el('div','orb');orb.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)orb.append(el('div','orb-line'));orb.append(el('div','orb-dot'));box.append(body,orb);content.append(box)}
 const metaCatalog={
+ gfs_global_t2m_c:['GFS global 2 m temperature','°C','NOAA GFS'],
+ gfs_global_departure_c:['GFS / ERA5 temperature departure','°C','NOAA GFS / ERA5'],
+ ostia_spna_sst_c:['SPNA foundation SST','°C','OSTIA'],
+ op_spna_so_0m:['SPNA model near-surface salinity','1','Copernicus Marine'],
+ op_spna_thetao_500m:['SPNA model temperature at 500 m','°C','Copernicus Marine'],
+ op_spna_ohc_0_2000m_zj:['SPNA model heat content, 0–2000 m','ZJ','Copernicus Marine'],
  era5_pulse_global_anomaly_c:['Global air temperature anomaly','°C','ECMWF Climate Pulse'],
  global60_sst_anomaly_c:['Global SST anomaly','°C','NOAA OISST'],
  rapid_amoc_sv:['RAPID AMOC','Sv','RAPID 26.5°N'],
@@ -52,8 +67,19 @@ const metaCatalog={
  spna_sst_anomaly_c:['SPNA SST anomaly','°C','NOAA OISST'],
  argo_spna_profile_count:['Argo profiles','profiles','Argo']
 };
+function memberships(s){
+ if(Array.isArray(s.segments))return s.segments;
+ const k=s.id||'';
+ if(/^(gfs_|op_spna_|ostia_|model_spna_)/.test(k)||(/^duacs_/.test(k)&&!k.startsWith('duacs_my_'))||(k.startsWith('argo_')&&!k.endsWith('monthend')))return ['operational'];
+ if(/^(era5_pulse_|co2_mlo_|arctic_ice_|antarctic_ice_)/.test(k)||(/^(global60_sst_|spna_sst_)/.test(k)&&!k.includes('monthly')))return ['operational','archive'];
+ return ['archive'];
+}
+function period(s){const k=s?.id||'';return s?.period_kind||(/^rapid_/.test(k)?'release':k.includes('annual')?'annual':k.startsWith('ohc_')?'archive':/monthly|monthend|^nino34_/.test(k)?'monthly':k.startsWith('argo_')?'window':'daily')}
+function periodLabel(s,d){const k=period(s);return k==='annual'?normdate(d).slice(0,4):k==='monthly'?normdate(d).slice(0,7):normdate(d)}
+function forSegment(which,tab){return data.series.filter(s=>memberships(s).includes(which)&&(!tab||s.section===tab))}
+function mapsFor(which,tab){return data.maps.filter(m=>(m.segments||(m.section==='circulation'?['archive']:['operational'])).includes(which)&&(!tab||m.section===tab))}
 function provenance(s){if(!s)return '';const bits=[];if(s.quality)bits.push(s.quality);if(s.last_success)bits.push('Validated '+normdate(s.last_success));if(s.update_state==='check_failed')bits.push('Latest check failed; retained archive');if(s.cadence_note)bits.push(s.cadence_note);return bits.join(' · ')}
-function card(s,defaultMeta){const d=el('article','card'),pts=s?.points||[],last=pts.at(-1),m=defaultMeta||[];d.append(el('div','label',s?.title||m[0]||'Unpublished series'));const v=el('div','value'+(!last?' pending':''),last?Number(last[1]).toLocaleString('en-GB',{maximumFractionDigits:2}):'No data yet');if(last)v.append(el('small','',s.unit?' '+s.unit:''));d.append(v,el('div','meta',last?'Period: '+normdate(last[0])+dataAge(last[0])+' · '+pts.length.toLocaleString('en-GB')+' samples':'Awaiting snapshot'));const f=el('div','meta');if(s?.source_url)f.append(link(s.source,s.source_url));else f.textContent=m[2]||'';d.append(f);const p=provenance(s);if(p)d.append(el('div','meta',p));return d}
+function card(s,defaultMeta){const d=el('article','card'),pts=s?.points||[],last=pts.at(-1),m=defaultMeta||[];d.append(el('div','label',s?.title||m[0]||'Unpublished series'));const v=el('div','value'+(!last?' pending':''),last?Number(last[1]).toLocaleString('en-GB',{maximumFractionDigits:2}):'No data yet');if(last)v.append(el('small','',s.unit?' '+s.unit:''));d.append(v,el('div','meta',last?'Period: '+periodLabel(s,last[0])+(period(s)==='daily'&&memberships(s).includes('operational')?dataAge(last[0]):'')+' · '+pts.length.toLocaleString('en-GB')+' samples':'Awaiting snapshot'));const f=el('div','meta');if(s?.source_url)f.append(link(s.source,s.source_url));else f.textContent=m[2]||'';d.append(f);const p=provenance(s);if(p)d.append(el('div','meta',p));return d}
 function cards(ids){let g=el('div','cards');for(const id of ids)g.append(card(data.series.find(s=>s.id===id)||(id==='rapid_amoc_sv'?data.series.filter(s=>s.id.startsWith('rapid_amoc_')&&!/sigma[02]/.test(s.id)&&s.points.length).sort((a,b)=>Date.parse(b.points.at(-1)[0])-Date.parse(a.points.at(-1)[0]))[0]:null),metaCatalog[id]));content.append(g)}
 function sizing(canvas){let w=Math.max(200,canvas.clientWidth),h=Math.max(100,canvas.clientHeight),r=Math.min(2,window.devicePixelRatio||1);canvas.width=w*r;canvas.height=h*r;const ctx=canvas.getContext('2d');ctx.scale(r,r);return [ctx,w,h]}
 function plot(canvas,points,unit,info,signed=false,gapFactor=2.1,mean=[]){
@@ -85,14 +111,14 @@ function plot(canvas,points,unit,info,signed=false,gapFactor=2.1,mean=[]){
  }
  canvas.onpointermove=e=>{let rect=canvas.getBoundingClientRect(),t=minx+(e.clientX-rect.left-pad.l)/(w-pad.l-pad.r)*(maxx-minx);let best=xs.reduce((a,v,i)=>Math.abs(v-t)<Math.abs(xs[a]-t)?i:a,0);const annual=overlay.find(p=>yearNumber(p[0])===yearNumber(ordered[best][0]));info.textContent=normdate(ordered[best][0])+'  ·  '+ys[best].toLocaleString('en-GB',{maximumFractionDigits:4})+' '+unit+(annual?'  ·  '+yearNumber(annual[0])+' mean: '+Number(annual[1]).toLocaleString('en-GB',{maximumFractionDigits:4})+' '+unit:'')};
 }
-function chart(s){
+function chart(s,initialRange='all'){
  const div=el('article','chart-panel'),head=el('div','panel-head'),left=el('div'),
   controls=el('div','chart-controls'),sel=el('select','range');
  sel.setAttribute('aria-label','Date range for '+s.title);
  for(const [v,t] of [['all','All data'],['365','1 year'],['90','90 days'],['30','30 days']]){
   const o=el('option','',t);o.value=v;sel.append(o);
  }
- sel.value='all';
+ sel.value=initialRange;
  left.append(el('h3','',s.title),el('p','',s.definition+' · '+(s.points||[]).length.toLocaleString('en-GB')+' samples'));
  controls.append(sel);
  const mean=s.annual_mean||[];
@@ -119,51 +145,114 @@ function chart(s){
   const pts=s.points||[],tail=Date.parse(pts.at(-1)?.[0]),cut=sel.value==='all'?-Infinity:tail-Number(sel.value)*86400000;
   info.textContent=initialInfo;
   plot(canvas,pts.filter(p=>Date.parse(p[0])>=cut),s.unit,info,
-   Boolean(s.id&&(/anomaly|gistemp|nino34/.test(s.id))),
+   Boolean(s.id&&(/anomaly|departure|gistemp|nino34/.test(s.id))),
    s.id==='co2_mlo_daily_ppm'?1.1:2.1,toggle?.checked?mean:[]);
  };
  sel.onchange=draw;if(toggle)toggle.onchange=draw;
  requestAnimationFrame(draw);return div;
 }
-function charts(items){const g=el('div','chart-grid');for(const s of items)g.append(chart(s));if(items.length)content.append(g);else content.append(empty('The next successful public export will populate these records.'))}
+function charts(items,range='all'){const g=el('div','chart-grid');for(const s of items)g.append(chart(s,range));if(items.length)content.append(g);else content.append(empty('The next successful public export will populate these records.'))}
 function imagegallery(ms,cls='map-grid'){
  const grid=el('div',cls);for(const m of ms){
  if(!/^maps\/[a-zA-Z0-9_-]+\.png$/.test(m.file))continue;
  let d=el('article','map-card'+(m.kind==='polar'?' polar-map':'')),a=link('',m.file);a.className='image';
  let im=el('img');im.src=m.file;im.alt=m.title;im.loading='lazy';a.append(im);
- let details=el('div','details');details.append(el('h3','',m.title),el('p','',m.source+' · '+(m.observation_date?'Data: '+m.observation_date+dataAge(m.observation_date):'Source date printed on plot')));
+ let details=el('div','details');details.append(el('h3','',m.title),el('p','',m.source+' · '+(m.observation_date?'Data: '+m.observation_date+(m.section==='circulation'||m.kind==='seasonal'||m.kind==='comparison'?'':dataAge(m.observation_date)):'Source date printed on plot')));
  if(m.retained)details.append(el('p','meta','Retained last valid map'));if(m.caption)details.append(el('p','figure-caption',m.caption));d.append(a,details);grid.append(d);
  }content.append(grid);
 }
 function atlas(tab){let ms=data.maps.filter(m=>m.section===tab);if(!ms.length){content.append(empty('Map files appear after their source updates and public export succeed.'));return}imagegallery(ms)}
 function seasonal(tab){const items=(data.figures||[]).filter(m=>m.section===tab&&m.kind==='seasonal');if(items.length){section('Seasonal evolution','Latest year, historical decades and reference climatology');imagegallery(items,'publication-grid')}}
-function overview(){hero();section('Planetary indicators','Latest released values, not a common valid time');cards(Object.keys(metaCatalog));section('Explore the observing system');let gg=el('div','feature-grid');for(const t of ['climate','ocean','circulation','cryosphere','research','methods']){let b=el('button','feature'),x=el('div');x.append(el('strong','',labels[t][0]),el('span','',labels[t][1]));b.append(x,el('i','','↗'));b.onclick=()=>go(t);gg.append(b)}content.append(gg);let n=el('div','note');n.style.marginTop='18px';n.append(el('p','','Data intervals differ across products. Missing data stay missing. Forecasts, observations and reanalysis are distinguished throughout.'));content.append(n)}
+function feature(t,cls='feature'){let b=el('button',cls),x=el('div');x.append(el('strong','',labels[t][0]),el('span','',labels[t][1]));b.append(x,el('i','','↗'));b.onclick=()=>go(t);return b}
+function features(tabs){const g=el('div','feature-grid');for(const t of tabs)g.append(feature(t));content.append(g)}
+function overview(){
+ hero();
+ const g=el('div','segment-grid');g.append(feature('operational','feature segment-feature live-feature'),feature('archive','feature segment-feature archive-feature'));content.append(g);
+ section('Current planetary indicators','Latest available values, not a common valid time');
+ cards(['gfs_global_t2m_c','era5_pulse_global_anomaly_c','global60_sst_anomaly_c','ostia_spna_sst_c','arctic_ice_extent_mkm2','antarctic_ice_extent_mkm2','co2_mlo_daily_ppm']);
+ section('Released Atlantic records','RAPID is an observing array, not a near-real-time model');cards(['rapid_amoc_sv','rapid_mht_pw','rapid_fwt_sv']);
+}
+function segmentHome(tab){
+ title(tab);
+ if(tab==='operational'){
+  features(['live-climate','live-ocean','live-cryosphere']);
+  section('Atmosphere and ocean','Distinct analyses, valid dates and sources');cards(['gfs_global_t2m_c','gfs_global_departure_c','era5_pulse_global_anomaly_c','ostia_spna_sst_c','op_spna_so_0m','op_spna_thetao_500m','op_spna_ohc_0_2000m_zj','arctic_ice_extent_mkm2','antarctic_ice_extent_mkm2']);
+  const m=mapsFor('operational').filter(m=>/GFS 2 m temperature · Robinson|North Atlantic foundation SST|OSTIA foundation SST|Sea ice concentration · North polar/.test(m.title));if(m.length){section('Latest analysis maps');imagegallery(m.slice(0,4))}
+ }else{
+  features(['climate','ocean','circulation','cryosphere','research']);
+  section('Released transport records','The observing array record may lag publication by years');cards(['rapid_amoc_sv','rapid_mht_pw','rapid_fwt_sv']);
+  const items=forSegment('archive').filter(s=>/gistemp_monthly|glorys_spna_sss_monthly|ohc_global|duacs_my_/.test(s.id));if(items.length){section('Historical record coverage');const grid=el('div','cards');items.forEach(s=>grid.append(card(s)));content.append(grid)}
+ }
+}
+function seriesGroup(name,desc,items,range='all',minimum=2){
+ if(!items.length)return;
+ section(name,desc);
+ const enough=items.filter(s=>s.points.length>=minimum),sparse=items.filter(s=>s.points.length<minimum);
+ if(enough.length)charts(enough,range);
+ if(sparse.length){const g=el('div','cards');sparse.forEach(s=>g.append(card(s)));content.append(g)}
+}
+function livePage(tab){
+ title(tab);
+ const field=tab.replace('live-',''),items=forSegment('operational',field).filter(s=>s.id!=='era5_pulse_global_climatology_c');
+ if(field==='climate'){
+  cards(['gfs_global_t2m_c','gfs_global_departure_c','era5_pulse_global_anomaly_c','co2_mlo_daily_ppm']);
+  seriesGroup('GFS atmospheric analyses','Four daily initial-time fields; cross-product departures are not ERA5 anomalies',items.filter(s=>s.id.startsWith('gfs_')),'90');
+  seriesGroup('Climate Pulse and CO₂','Independent near-real-time monitoring',items.filter(s=>!s.id.startsWith('gfs_')),'90',2);
+ }else if(field==='ocean'){
+  cards(['spna_sst_anomaly_c','ostia_spna_sst_c','op_spna_so_0m','op_spna_thetao_500m','op_spna_ohc_0_2000m_zj']);
+  const op=items.filter(s=>s.id.startsWith('op_spna_'));
+  seriesGroup('Surface observations and altimetry','OISST, OSTIA and DUACS; separate native products',items.filter(s=>/^(global60_sst_|spna_sst_|ostia_|duacs_)/.test(s.id)),'90',2);
+  seriesGroup('Operational ocean temperature','Regional wet-cell area means at native surface and specified depths',op.filter(s=>s.id.includes('_thetao_')),'90');
+  seriesGroup('Operational ocean salinity','Practical salinity, at the same depths',op.filter(s=>s.id.includes('_so_')),'90');
+  seriesGroup('Operational ocean density','TEOS-10 potential density anomaly referenced to 0 and 2000 dbar',op.filter(s=>s.id.includes('_sigma')),'90');
+  seriesGroup('Integrated heat and freshwater content','Approximate native wet volumes; fixed references and layer-thickness approximation',op.filter(s=>/_ohc_|_fwc_/.test(s.id)),'90');
+  seriesGroup('Mixed layer and Argo sampling','Argo statistics are profile-weighted; model MLD is distinct',items.filter(s=>/^(model_|argo_)/.test(s.id)),'90',2);
+  if(!op.length)content.append(empty('Operational ocean temperature, salinity, density and content await the first successful collector run.'));
+ }else{
+  cards(['arctic_ice_extent_mkm2','antarctic_ice_extent_mkm2']);
+  seriesGroup('Daily sea ice extent and anomaly','Source daily resolution; historical comparison in the archive',items,'90',2);
+ }
+ const maps=mapsFor('operational',field);
+ section('Spatial atlas','Latest valid fields per product · click a figure to expand');
+ if(maps.length){
+  const groups=field==='ocean'?[
+    ['Temperature and salinity at depth',m=>/^SPNA (potential temperature|practical salinity)/.test(m.title),'publication-grid'],
+    ['Atlantic sections',m=>m.title.startsWith('Atlantic'),'publication-grid'],
+    ['Surface, altimetry and profiles',m=>!/^SPNA (potential temperature|practical salinity)|^Atlantic/.test(m.title),'map-grid']
+   ]:field==='climate'?[
+    ['GFS analyses and ERA5-reference departures',m=>m.source==='NOAA NCEP GFS','map-grid'],
+    ['ERA5 spatial anomalies',m=>m.source!=='NOAA NCEP GFS','map-grid']
+   ]:[['',()=>true,'map-grid']];
+  for(const [heading,test,cls] of groups){const ms=maps.filter(test);if(ms.length){if(heading)section(heading);imagegallery(ms,cls)}}
+ }else content.append(empty('Spatial fields await the first validated public export.'));
+}
 function oceanPage(){
  title('ocean');
- const items=data.series.filter(s=>s.section==='ocean');
- const longRecord=s=>s.id.includes('monthly')||s.id.startsWith('ohc_');
- const argo=s=>s.id.startsWith('argo_');
- const eligible=s=>s.points.length>=((longRecord(s)||s.id.includes('monthend'))?6:14);
- const daily=items.filter(s=>!longRecord(s)&&!argo(s)&&eligible(s));
- const history=items.filter(s=>longRecord(s)&&eligible(s));
- const argoHistory=items.filter(s=>argo(s)&&eligible(s));
- const sparse=items.filter(s=>!eligible(s));
- section('Long-term ocean records','Monthly or annual records; distinct sources and reference periods');
- if(history.length)charts(history);else content.append(empty('Historical ocean backfill is pending.'));
- section('Recent daily ocean monitoring','Native daily data and annual means where available; gaps preserved; minimum 14 actual samples');
- if(daily.length)charts(daily);else content.append(empty('Daily historical backfill is pending.'));
+ const items=forSegment('archive','ocean');
+ const long=s=>s.id.includes('monthly')||s.id.startsWith('ohc_');
+ seriesGroup('Long-term ocean records','Monthly or annual observations and reanalysis',items.filter(long),'all',6);
+ seriesGroup('Daily SST archive','Independent OISST native record, gaps preserved',items.filter(s=>!long(s)&&!s.id.startsWith('argo_')),'all',14);
  seasonal('ocean');
- section('Argo profile statistics','Profile-weighted sample medians; not gridded or area-weighted');
- if(argoHistory.length)charts(argoHistory);else content.append(empty('Month-end Argo windows will appear after historical collection.'));
- if(sparse.length){section('Latest sampled values','Insufficient history for a time-series plot');const g=el('div','cards');sparse.forEach(s=>g.append(card(s)));content.append(g)}
- section('Spatial atlas','Latest available maps · click to expand');atlas('ocean');
+ seriesGroup('Argo month-end history','Profile-weighted sample statistics, not area means',items.filter(s=>s.id.startsWith('argo_')),'all',6);
+ if(!items.length)content.append(empty('Historical ocean backfill is pending.'));
 }
-function regular(tab){if(tab==='ocean'){oceanPage();return}title(tab);const items=data.series.filter(s=>s.section===tab);section('Published records');if(items.length){let g=el('div','cards');for(const s of (tab==='circulation'?items:items.slice(0,8)))g.append(card(s));if(tab==='circulation'){for(const id of ['rapid_mht_pw','rapid_fwt_sv'])if(!items.some(s=>s.id===id))g.append(card(null,metaCatalog[id]));}content.append(g)}else content.append(empty('No records available in the published snapshot.'));seasonal(tab);section('Time series','Source samples and calendar-year means where sufficient data exist');charts(items.filter(x=>x.id!=='era5_pulse_global_climatology_c'));if(tab!=='circulation'){section('Spatial atlas','Latest available maps · click to expand');atlas(tab)}else{const r=data.rapid_release;if(r){section('RAPID release monitor');content.append(el('div','note','Latest advertised transport release: '+r.advertised+' · checked '+normdate(r.checked)+' · '+(r.confirmed_in_local_sources?'Complete release imported':'New or incomplete release; awaiting official archive')+(r.last_check_ok===false?' · latest check failed':'')))}const cmp=(data.figures||[]).filter(m=>m.kind==='comparison'&&m.section==='circulation');if(cmp.length){section('AMOC coordinate comparison');imagegallery(cmp,'publication-grid')}const streams=data.maps.filter(m=>m.section==='circulation');if(streams.length){section('Overturning streamfunction','Monthly depth and density sections, with record-mean profiles');imagegallery(streams,'publication-grid')}section('Independent observation arrays');sourcecards(SOURCES.filter(x=>['RAPID-MOCHA-WBTS','RAPID heat & freshwater transport','OSNAP'].includes(x[0]))) }}
+function regular(tab){
+ if(tab==='ocean'){oceanPage();return}
+ title(tab);const items=forSegment('archive',tab);
+ section('Published records');if(items.length){let g=el('div','cards');for(const s of (tab==='circulation'?items:items.slice(0,8)))g.append(card(s));if(tab==='circulation'){for(const id of ['rapid_mht_pw','rapid_fwt_sv'])if(!items.some(s=>s.id===id))g.append(card(null,metaCatalog[id]));}content.append(g)}else content.append(empty('No records available in the published snapshot.'));
+ seasonal(tab);seriesGroup('Time series','Native source samples; optional calendar-year means',items.filter(x=>x.id!=='era5_pulse_global_climatology_c'),'all');
+ if(tab==='circulation'){
+ const r=data.rapid_release;section('RAPID release monitor');content.append(el('div','note',r?'Latest advertised transport release: '+r.advertised+' · checked '+normdate(r.checked)+' · '+(r.confirmed_in_local_sources?'Complete release imported':'New or incomplete release; awaiting official archive')+(r.last_check_ok===false?' · latest check failed':''):'No successful official release check has been recorded. Existing transport records retain their released data dates.'));
+ const cmp=(data.figures||[]).filter(m=>m.kind==='comparison'&&m.section==='circulation');if(cmp.length){section('AMOC coordinate comparison');imagegallery(cmp,'publication-grid')}
+ const streams=mapsFor('archive','circulation');if(streams.length){section('Overturning streamfunction','Monthly depth and density sections, with record-mean profiles');imagegallery(streams,'publication-grid')}
+ section('Independent observation arrays');sourcecards(SOURCES.filter(x=>['RAPID-MOCHA-WBTS','RAPID heat & freshwater transport','OSNAP'].includes(x[0])));
+ }
+}
 
 function table(headers,rows){let wrap=el('div','table-wrap'),t=el('table'),head=el('thead'),r=el('tr');headers.forEach(x=>r.append(el('th','',x)));head.append(r);let b=el('tbody');for(const row of rows){let tr=el('tr');row.forEach(x=>tr.append(el('td','',x===null||x===undefined?'—':String(x))));b.append(tr)}t.append(head,b);wrap.append(t);return wrap}
 function sourcecards(rows){let g=el('div','sources-grid');for(const [name,url,desc] of rows){let d=el('div','source-card');d.append(link(name+' ↗',url),el('p','',desc));g.append(d)}content.append(g)}
 function research(){title('research');const studies=data.research||[];if(!studies.length){content.append(empty('Only explicitly approved published studies appear here. Unpublished model results are not exposed.'));return}const figs=(data.figures||[]).filter(m=>m.kind==='research');if(figs.length){section('Ensemble figures','Multi-model mean and 5th–95th percentile across model means');imagegallery(figs,'publication-grid')}for(const st of studies){section(st.diagnostic,st.unit);content.append(el('div','note',st.reference+' · '+st.definition+' · '+st.calendar));const g=el('div','chart-grid');for(const [exp,rows] of Object.entries(st.experiments)){g.append(chart({title:exp+' · multi-model mean',unit:st.unit,definition:'Equal model weighting; annual display dates',source:'Publication-approved study',points:rows.map(r=>[r[0],r[1]])}));g.append(chart({title:exp+' · contributing models',unit:'models',definition:'Number of model means by year; changing ensembles may affect statistics',source:'Publication-approved study',points:rows.map(r=>[r[0],r[4]])}));}content.append(g);section('Inter-model spread','p05 and p95 are quantiles, not confidence limits');let items=[];for(const [exp,rows] of Object.entries(st.experiments))for(const [idx,label] of [[2,'p05'],[3,'p95']])items.push({title:exp+' · '+label,unit:st.unit,definition:'Quantile across model means',source:'Publication-approved study',points:rows.map(r=>[r[0],r[idx]])});charts(items)}}
-function methods(){title('methods');section('Archive coverage and update health','Observation date, last successful validation and last attempt are different quantities. Release archives can legitimately end years ago.');if(data.series.some(s=>s.first_observation))content.append(table(['Series','First observation','Latest observation','Samples','Latest quality','Last validation','Last attempt','Status'],data.series.map(s=>[s.title,normdate(s.first_observation||s.points[0]?.[0]),normdate(s.latest_observation||s.points.at(-1)?.[0]),s.points.length,s.quality,normdate(s.last_success),normdate(s.last_attempt),s.cadence_note||({ok:'Validated',check_failed:'Check failed; archive retained',not_recorded:'No source check recorded'}[s.update_state]||'Not recorded')])));section('Provenance and interpretation');let n=el('div','note');n.textContent='The public site serves only curated static snapshots, never a live connection to the database. Source dates are not download dates. Different products may use different climatological references and update frequencies. Forecast fields are model estimates; no unobserved measurements are fabricated. Sea ice maps are polar stereographic with coastlines and grey land; in the updated maps blue includes open water and unobserved ocean, not imputed zero concentration. On interactive charts, the optional gold curves show calendar-year arithmetic means of available finite native observations. Missing values are skipped; partial years, including the current year, are included. No minimum coverage threshold or infilling is applied. Annual points are plotted at 1 July, or the nearest observed boundary when the record does not span that date. The original samples remain visible. Annual records already have annual resolution and are not upsampled. Seasonal-cycle panels retain their native calendar-day comparison. Ocean-only map products use grey land; air-temperature maps retain land values. Seasonal curves omit leap day and require at least eight yearly samples per completed decade/calendar day. Reference curves require 20 for ice and 24 for air. Ocean monthly SST anomalies use a separate 1991–2020 regional calendar-month reference; the NOAA daily SST anomalies use their published 1971–2000 reference. Sparse ocean records appear only as latest-value cards. Reprocessed and near-real-time products are never spliced.';content.append(n);section('Data providers');sourcecards(SOURCES);section('External India resources','Official services open in a new tab');sourcecards(INDIA_LINKS);section('Acknowledgements');content.append(el('div','note','Contains modified data from the Copernicus programmes where enabled. Attribution: ECMWF/C3S, Copernicus Marine Service, NOAA, NASA, NSIDC, RAPID and Argo. RAPID AMOC observing project is supported by NERC, NSF and NOAA; v2024-2 data DOI: 10.5285/5c39bf4e-5140-5546-e063-7086abc027bc. See provider release-specific terms and citations.'))}
-function render(){content.replaceChildren();document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.tab===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(active==='overview')overview();else if(active==='methods')methods();else if(active==='research')research();else regular(active)}
+function methods(){title('methods');if((data.feed_health||[]).length){section('Collector health','A successful check need not deliver new data. No failed request replaces valid existing measurements.');content.append(table(['Feed','Last successful check','Last attempt','Result'],data.feed_health.map(r=>[r.title,normdate(r.last_success),normdate(r.last_attempt),({ok:'Successful check',check_failed:'Check failed',not_recorded:'Not yet checked'}[r.state])]))) }section('Archive coverage and update health','Observation date, last successful validation and last attempt are different quantities. Release archives can legitimately end years ago.');if(data.series.some(s=>s.first_observation))content.append(table(['Series','First observation','Latest observation','Samples','Latest quality','Last validation','Last attempt','Status'],data.series.map(s=>[s.title,normdate(s.first_observation||s.points[0]?.[0]),normdate(s.latest_observation||s.points.at(-1)?.[0]),s.points.length,s.quality,normdate(s.last_success),normdate(s.last_attempt),s.cadence_note||({ok:'Validated',check_failed:'Check failed; archive retained',not_recorded:'No source check recorded'}[s.update_state]||'Not recorded')])));section('Provenance and interpretation');let n=el('div','note');n.textContent='The operational and historical segments may show the same observed daily record, but never splice different datasets. GFS four-times-daily analyses and ERA5 1991–2020 six-hourly references are distinct products. Operational ocean model fields are past valid-time estimates; provisional dates may have originated from forecasts. A single older date is revisited per update after 22 days where available. GLORYS 1993–2020 calendar-month departure maps include model/product differences. Heat content and freshwater content use approximate midpoint-inferred layers, constant density and heat capacity for heat content, and reference practical salinity 35 for freshwater. Ocean sections cover 60–10°W, not full-basin transport. The public site serves only curated static snapshots, never a live connection to the database. Source dates are not download dates. Different products may use different climatological references and update frequencies. Forecast fields are model estimates; no unobserved measurements are fabricated. Sea ice maps are polar stereographic with coastlines and grey land; in the updated maps blue includes open water and unobserved ocean, not imputed zero concentration. On interactive charts, the optional gold curves show calendar-year arithmetic means of available finite native observations. Missing values are skipped; partial years, including the current year, are included. No minimum coverage threshold or infilling is applied. Annual points are plotted at 1 July, or the nearest observed boundary when the record does not span that date. The original samples remain visible. Annual records already have annual resolution and are not upsampled. Seasonal-cycle panels retain their native calendar-day comparison. Ocean-only map products use grey land; air-temperature maps retain land values. Seasonal curves omit leap day and require at least eight yearly samples per completed decade/calendar day. Reference curves require 20 for ice and 24 for air. Ocean monthly SST anomalies use a separate 1991–2020 regional calendar-month reference; the NOAA daily SST anomalies use their published 1971–2000 reference. Sparse ocean records appear only as latest-value cards. Reprocessed and near-real-time products are never spliced.';content.append(n);section('Data providers');sourcecards(SOURCES);section('External India resources','Official services open in a new tab');sourcecards(INDIA_LINKS);section('Acknowledgements');content.append(el('div','note','Contains modified data from the Copernicus programmes where enabled. Attribution: ECMWF/C3S, Copernicus Marine Service, NOAA, NASA, NSIDC, RAPID and Argo. RAPID AMOC observing project is supported by NERC, NSF and NOAA; v2024-2 data DOI: 10.5285/5c39bf4e-5140-5546-e063-7086abc027bc. See provider release-specific terms and citations.'))}
+function render(){content.replaceChildren();document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.tab===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(active==='overview')overview();else if(active==='methods')methods();else if(active==='research')research();else if(active==='operational'||active==='archive')segmentHome(active);else if(active.startsWith('live-'))livePage(active);else regular(active)}
 function go(t){if(t!=='overview'&&!Object.hasOwn(labels,t))t='overview';active=t;history.replaceState(null,'','#'+t);render();window.scrollTo({top:0,behavior:'instant'})}
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));window.addEventListener('hashchange',()=>go(location.hash.slice(1)));let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(render,160)});fetch('data/snapshot.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Snapshot unavailable');return r.json()}).then(d=>{if(d.schema!==1||!Array.isArray(d.series)||!Array.isArray(d.maps))throw Error('Unknown snapshot schema');data=d;status.textContent=d.generated?'Public snapshot: '+new Date(d.generated).toLocaleString('en-GB',{timeZone:'UTC'})+' UTC · consult source dates':'No data published yet · awaiting first snapshot';status.classList.toggle('wait',!d.generated);go(location.hash.slice(1)||'overview')}).catch(()=>{status.classList.add('wait');status.textContent='Snapshot unavailable · try again later';go(location.hash.slice(1)||'overview')});

@@ -211,12 +211,21 @@ h3 {
    soft-fading at its left edge and into the contour zone below */
 .hero-figure {
   position: absolute;
-  right: clamp(2rem, 9vw, 12rem);
+  left: calc(50% + 230px);   /* anchored beside the text column, not the viewport edge */
   bottom: 0;
-  height: min(38%, 96vh);
+  height: min(52%, 60vh);
   width: auto;
   z-index: 2;
   pointer-events: none;
+}
+
+/* Narrower screens: tuck back to the right edge at a smaller size */
+@media (max-width: 1250px) {
+  .hero-figure {
+    left: auto;
+    right: 2rem;
+    height: 38%;
+  }
 }
 .hero-sub {
   font-size: clamp(1.15rem, 2.4vw, 1.45rem);

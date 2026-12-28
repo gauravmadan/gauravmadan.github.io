@@ -45,6 +45,19 @@
     for (let i = 1; i < pts.length; i++) dts.push(pts[i].t - pts[i - 1].t);
     dts.sort((a, b) => a - b);
     const med = dts.length ? dts[Math.floor(dts.length / 2)] : 0;
+    // Daily (or finer) records are decimated to calendar-month means for the
+    // atlas: narrative resolution, ~30x fewer points to animate.
+    if (med && med < 20 * 86400000) {
+      const buckets = new Map();
+      for (const q of pts) {
+        const d = new Date(q.t);
+        const k = d.getUTCFullYear() * 12 + d.getUTCMonth();
+        const b = buckets.get(k) || { s: 0, n: 0, t: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 15) };
+        b.s += q.v; b.n++; buckets.set(k, b);
+      }
+      const mpts = [...buckets.values()].sort((a, b) => a.t - b.t).map(b => ({ t: b.t, v: b.s / b.n }));
+      return { pts: mpts, gap: 45 * 86400000, monthly: true };
+    }
     return { pts, gap: med * 2.5 };
   }
 
@@ -86,6 +99,15 @@
       if (t > t0 && t < t1) c.fillText(String(y), X(t), h - pads.b + 6);
     }
 
+    // optional reference line at the record mean (data-refline="mean")
+    if (P.refMean != null) {
+      const ym = Y(P.refMean);
+      c.save(); c.setLineDash([4, 5]); c.strokeStyle = '#4A6B76'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(pads.l, ym); c.lineTo(w - pads.r, ym); c.stroke(); c.restore();
+      c.font = MONO; c.fillStyle = '#7E99A1'; c.textAlign = 'right'; c.textBaseline = 'bottom';
+      c.fillText('record mean ' + fmt(P.refMean) + (S.unit ? ' ' + S.unit : ''), w - pads.r - 6, ym - 4);
+    }
+
     // trace up to progress
     const n = Math.max(1, Math.round(prog * pts.length));
     c.lineWidth = 1.7; c.strokeStyle = C.data; c.lineJoin = 'round';
@@ -125,6 +147,9 @@
       return;
     }
     const P = prep(S);
+    if (el.dataset.refline === 'mean' && P.pts.length) {
+      P.refMean = P.pts.reduce((a, q) => a + q.v, 0) / P.pts.length;
+    }
     if (h3) h3.textContent = S.title || S.id;
     const last = P.pts[P.pts.length - 1];
     if (latest) latest.textContent = fmt(last.v) + ' ' + (S.unit || '') +

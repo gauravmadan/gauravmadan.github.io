@@ -211,20 +211,21 @@ h3 {
    soft-fading at its left edge and into the contour zone below */
 .hero-figure {
   position: absolute;
-  left: calc(50% + 230px);   /* anchored beside the text column, not the viewport edge */
-  bottom: 0;
-  height: min(52%, 60vh);
+  left: calc(50% + 230px);   /* beside the text column */
+  top: 50%;                  /* vertically centered on the name and details block */
+  transform: translateY(-50%);
+  height: min(52%, 56vh);
   width: auto;
   z-index: 2;
   pointer-events: none;
 }
 
-/* Narrower screens: tuck back to the right edge at a smaller size */
+/* Narrower screens: smaller, still centered with the text */
 @media (max-width: 1250px) {
   .hero-figure {
     left: auto;
     right: 2rem;
-    height: 38%;
+    height: 36%;
   }
 }
 .hero-sub {

@@ -376,6 +376,101 @@ footer p {
 }
 
 /* ----------------------------------------------------------------
+   OBSERVATORY TEASER
+   ---------------------------------------------------------------- */
+.panel-observatory {
+  background: linear-gradient(180deg, var(--abyssal), var(--floor));
+  color: var(--foam);
+}
+
+.obs-teaser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2.5rem;
+  background: #0C2733;
+  border: 1px solid #2E5260;
+  padding: clamp(1.6rem, 4vw, 3rem);
+  text-decoration: none;
+  color: var(--foam);
+  transition: border-color 0.2s;
+}
+
+.obs-teaser:hover { border-color: var(--buoy); }
+
+.obs-desc { max-width: 36em; color: color-mix(in srgb, var(--foam) 85%, transparent); }
+
+.obs-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.2rem 0 1.6rem;
+  padding: 0;
+}
+
+.obs-chips li {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8FABB4;
+  border: 1px solid #2E5260;
+  padding: 0.35rem 0.7rem;
+}
+
+.obs-enter {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  color: var(--buoy);
+  display: inline-block;
+  transition: transform 0.2s;
+}
+
+.obs-teaser:hover .obs-enter { transform: translateX(6px); }
+
+/* Mini globe: CSS graticules, one amber mooring */
+.obs-orb {
+  width: 150px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(127, 168, 174, 0.45);
+  border-radius: 50%;
+  position: relative;
+  overflow: hidden;
+}
+.obs-orb::before, .obs-orb::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(127, 168, 174, 0.3);
+}
+.obs-orb::before { inset: 0 18%; transform: rotate(-28deg); }
+.obs-orb::after  { inset: 18% 0; transform: rotate(-28deg); }
+.obs-orb span {
+  position: absolute;
+  width: 140%; height: 55%;
+  left: -20%; top: 20%;
+  border: 1px solid rgba(127, 168, 174, 0.28);
+  border-radius: 50%;
+  transform: rotate(-28deg);
+}
+.obs-orb span:nth-child(2) { height: 33%; top: 33%; }
+.obs-orb i {
+  position: absolute;
+  width: 9px; height: 9px;
+  left: 36%; top: 40%;
+  border-radius: 50%;
+  background: var(--buoy);
+  box-shadow: 0 0 0 5px rgba(208, 138, 60, 0.25);
+}
+
+@media (max-width: 760px) {
+  .obs-teaser { grid-template-columns: 1fr; }
+  .obs-orb { display: none; }
+}
+
+/* ----------------------------------------------------------------
    MOBILE
    ---------------------------------------------------------------- */
 @media (max-width: 960px) {

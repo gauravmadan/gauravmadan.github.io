@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ClimAtlas: a one-stop, scroll-through summary of the changing Earth system, drawn live from published observations.">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://oceanografer.com/climatlas/">
+<meta property="og:title" content="ClimAtlas | Oceanografer">
+<meta property="og:description" content="The state of the Earth system in one scroll: atmosphere, ocean, overturning and ice, drawn as you descend.">
+<meta property="og:url" content="https://oceanografer.com/climatlas/">
+<meta name="twitter:card" content="summary">
+<title>ClimAtlas | Oceanografer</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script defer src="climatlas.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <a class="wordmark" href="/">CLIMATLAS<span>.</span></a>
+  <nav class="top-links">
+    <a href="/observatory/">Observatory</a>
+    <a href="/">oceanografer.com &#8599;</a>
+  </nav>
+</header>
+
+<!-- Act rail: progress through the atlas -->
+<aside class="act-rail" aria-hidden="true">
+  <div class="act-line"></div>
+  <ol id="act-dots"></ol>
+</aside>
+
+<noscript><div class="note wrap"><p>ClimAtlas draws its figures with JavaScript.
+The same records live at <a href="/observatory/">the observatory</a>.</p></div></noscript>
+
+<main id="atlas">
+
+  <!-- ===================== TITLE ===================== -->
+  <section class="act act-title" id="title" data-act="I">
+    <div class="wrap">
+      <p class="eyebrow">ONE SCROLL &middot; PUBLISHED OBSERVATIONS</p>
+      <h1>ClimAtlas</h1>
+      <p class="lede">The state of the Earth system, drawn as you descend:
+      atmosphere, surface ocean, the Atlantic overturning, and ice.
+      Every trace below is a published record with its source attached.</p>
+      <p class="stamp" id="stamp">Loading snapshot&hellip;</p>
+      <p class="cue">Scroll <span class="arrow">&darr;</span></p>
+    </div>
+  </section>
+
+  <!-- ================ EMPTY-SNAPSHOT STATE ================ -->
+  <section class="act" id="empty-state" hidden>
+    <div class="wrap">
+      <div class="note"><p><b>No snapshot published yet.</b> ClimAtlas renders the
+      observatory's published data, and the first export has not landed.
+      Visit <a href="/observatory/">the observatory</a> for sources and methods.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== ACT I ===================== -->
+  <section class="act" id="atmosphere" data-act="II">
+    <div class="wrap">
+      <p class="eyebrow">ACT I &middot; ATMOSPHERE</p>
+      <h2>The forcing</h2>
+      <div class="panel" data-series="co2_global_ppm">
+        <div class="panel-head"><h3></h3><p class="latest"></p></div>
+        <canvas class="chart" role="img" aria-label="Atmospheric CO2, time series"></canvas>
+        <p class="src"></p>
+      </div>
+      <div class="panel" data-series="era5_pulse_global_anomaly_c">
+        <div class="panel-head"><h3></h3><p class="latest"></p></div>
+        <canvas class="chart" role="img" aria-label="Global air temperature anomaly, time series"></canvas>
+        <p class="src"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ACT II ===================== -->
+  <section class="act" id="surface" data-act="III">
+    <div class="wrap">
+      <p class="eyebrow">ACT II &middot; SURFACE OCEAN</p>
+      <h2>Where the heat goes first</h2>
+      <div class="panel" data-series="global60_sst_anomaly_c">
+        <div class="panel-head"><h3></h3><p class="latest"></p></div>
+        <canvas class="chart" role="img" aria-label="Global sea surface temperature anomaly, time series"></canvas>
+        <p class="src"></p>
+      </div>
+      <div class="panel" data-series="spna_sst_anomaly_c">
+        <div class="panel-head"><h3></h3><p class="latest"></p></div>
+        <canvas class="chart" role="img" aria-label="Subpolar North Atlantic SST anomaly, time series"></canvas>
+        <p class="src"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACT III: SCRUBBED CENTREPIECE ============ -->
+  <section class="act scene-act" id="overturning" data-act="IV">
+    <div class="scene" data-series="rapid_amoc_sv" id="rapid-scene">
+      <div class="scene-sticky">
+        <div class="wrap">
+          <p class="eyebrow">ACT III &middot; THE OVERTURNING</p>
+          <h2>26.5&deg;N, watched continuously</h2>
+          <div class="panel scene-panel" data-series="rapid_amoc_sv">
+            <div class="panel-head"><h3></h3><p class="latest"></p></div>
+            <canvas class="chart chart-tall" role="img" aria-label="RAPID AMOC transport, scroll-drawn time series"></canvas>
+            <p class="src"></p>
+          </div>
+          <!-- DRAFT beats: Gaurav to edit. Thresholds are fractions of scroll progress. -->
+          <div class="beats" aria-live="polite">
+            <p class="beat" data-from="0.02" data-to="0.30">2004: the RAPID array begins
+            the first continuous gauge of the Atlantic&rsquo;s overturning.</p>
+            <p class="beat" data-from="0.30" data-to="0.58">Winter 2009&ndash;10: transport
+            slumps by roughly a third, then recovers. The overturning can swing
+            hard within a single year.</p>
+            <p class="beat" data-from="0.58" data-to="0.86">After 2008 the circulation
+            runs in a weaker state than the first years of record. Whether that is
+            trend or slow variability is still an open argument.</p>
+            <p class="beat" data-from="0.86" data-to="1.01">Two decades in, every added
+            month makes the next claim stronger.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ACT IV ===================== -->
+  <section class="act" id="cryosphere" data-act="V">
+    <div class="wrap">
+      <p class="eyebrow">ACT IV &middot; CRYOSPHERE</p>
+      <h2>The frozen ledger</h2>
+      <div class="panel" data-series="arctic_ice_extent_mkm2">
+        <div class="panel-head"><h3></h3><p class="latest"></p></div>
+        <canvas class="chart" role="img" aria-label="Arctic sea ice extent, time series"></canvas>
+        <p class="src"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CLOSE ===================== -->
+  <section class="act act-close" id="close" data-act="VI">
+    <div class="wrap">
+      <p class="eyebrow">END OF SCROLL</p>
+      <h2>That is the state of it</h2>
+      <p class="lede">One atmosphere warming, the surface ocean taking the heat
+      unevenly, an overturning that refuses to be simple, and ice keeping score.
+      The full records, definitions and caveats live in the observatory.</p>
+      <p class="actions">
+        <a class="go" href="/observatory/">ENTER THE OBSERVATORY &rarr;</a>
+      </p>
+      <footer>
+        <span id="stamp-foot"></span>
+        CLIMATLAS <span class="dotsep">&middot;</span> OCEANOGRAFER
+        <span class="dotsep">&middot;</span> RESEARCH &amp; EDUCATION, NOT AN OPERATIONAL SERVICE
+      </footer>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

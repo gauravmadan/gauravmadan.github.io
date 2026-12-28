@@ -1,0 +1,90 @@
+/* ==========================================================================
+   CLIMATLAS : one-stop scroll summary of the Earth system
+   Family member of oceanografer.com's abyssal register.
+   ========================================================================== */
+:root{
+  --bg:#061820; --panel:#0C2733; --panel-deep:#081C27;
+  --line:#1F3E4A; --line-strong:#2E5260;
+  --fg:#DCEBEC; --muted:#8FABB4; --faint:#6E8B94;
+  --accent:#D08A3C; --data:#6FC6BC;
+  --serif:'Spectral',Georgia,serif;
+  --mono:'IBM Plex Mono',Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--serif);font-weight:300}
+a{color:var(--data);text-underline-offset:4px}
+.wrap{max-width:820px;margin:0 auto;padding:0 1.5rem}
+
+/* ---- Top bar ---- */
+.top{position:fixed;inset:0 0 auto 0;z-index:40;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(6,24,32,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.wordmark{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.22em;color:var(--fg);text-decoration:none}
+.wordmark span{color:var(--accent)}
+.top-links{display:flex;gap:1.6rem}
+.top-links a{font-family:var(--mono);font-size:12px;text-decoration:none;color:var(--muted)}
+.top-links a:hover{color:var(--accent)}
+
+/* ---- Act rail ---- */
+.act-rail{position:fixed;left:26px;top:18vh;bottom:14vh;z-index:30;width:2px}
+.act-line{position:absolute;inset:0;background:linear-gradient(var(--line-strong),var(--accent));opacity:.55}
+.act-rail ol{list-style:none;position:absolute;inset:0}
+.act-rail li{position:absolute;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--line-strong);transition:background .3s,box-shadow .3s}
+.act-rail li.on{background:var(--accent);box-shadow:0 0 0 4px rgba(208,138,60,.22)}
+
+/* ---- Acts ---- */
+.act{min-height:92vh;display:flex;align-items:center;padding:10vh 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.act:last-child{border-bottom:0}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--accent);font-weight:500;margin-bottom:1.1rem}
+h1{font-size:clamp(3rem,7vw,5.2rem);font-weight:300;letter-spacing:-.02em;line-height:1.03;margin-bottom:1.2rem}
+h2{font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:300;font-style:italic;margin-bottom:1.6rem}
+.lede{font-size:1.12rem;color:#C2D5D9;max-width:36em}
+.act-title{min-height:100vh}
+.stamp,.cue{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:1.6rem;letter-spacing:.06em}
+.cue .arrow{display:inline-block;color:var(--accent);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+
+/* ---- Panels & charts ---- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:18px 20px;margin:0 0 18px}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.panel-head h3{font-size:1rem;font-weight:500;font-style:normal}
+.latest{font-family:var(--mono);font-size:13px;color:var(--accent);white-space:nowrap}
+.chart{display:block;width:100%;height:190px;margin:10px 0 6px}
+.chart-tall{height:min(300px,38vh)}
+.src{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.src a{color:var(--faint)}
+.panel.pending{color:var(--muted);font-family:var(--mono);font-size:13px}
+
+/* ---- Scrubbed scene ---- */
+.scene-act{display:block;padding:0;align-items:stretch}
+.scene{height:340vh;position:relative}
+.scene-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}
+.scene-panel{margin-bottom:12px}
+.beats{position:relative;min-height:4.6em}
+.beat{position:absolute;inset:0 auto auto 0;max-width:40em;font-size:1.08rem;font-style:italic;color:#C9DADD;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;pointer-events:none}
+.beat.on{opacity:1;transform:none}
+
+/* ---- Close ---- */
+.actions{margin:2rem 0 4rem}
+.go{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--accent);text-decoration:none;border:1px solid var(--accent);padding:.8rem 1.3rem;border-radius:2px;display:inline-block;transition:background .2s,color .2s}
+.go:hover{background:var(--accent);color:#1E1206}
+footer{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.06em;border-top:1px solid var(--line);padding-top:16px}
+footer .dotsep{color:var(--accent);padding:0 6px}
+#stamp-foot{display:block;margin-bottom:8px;color:var(--muted)}
+.note{background:var(--panel);border-left:2px solid var(--accent);border-radius:3px;padding:16px 19px}
+
+/* ---- Responsive & motion ---- */
+@media (max-width:900px){
+  .act-rail{display:none}
+  .chart{height:160px}
+  .chart-tall{height:30vh}
+  .scene{height:300vh}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .cue .arrow{animation:none}
+  .beat{position:static;opacity:1;transform:none;margin-bottom:.8em;transition:none}
+  .beats{min-height:0}
+  .scene{height:auto}
+  .scene-sticky{position:static;height:auto;overflow:visible;padding:10vh 0}
+}

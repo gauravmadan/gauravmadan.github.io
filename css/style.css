@@ -390,15 +390,9 @@ footer p {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2.5rem;
-  background: #0C2733;
-  border: 1px solid #2E5260;
-  padding: clamp(1.6rem, 4vw, 3rem);
   text-decoration: none;
   color: var(--foam);
-  transition: border-color 0.2s;
 }
-
-.obs-teaser:hover { border-color: var(--buoy); }
 
 .obs-desc { max-width: 36em; color: color-mix(in srgb, var(--foam) 85%, transparent); }
 

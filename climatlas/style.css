@@ -19,8 +19,15 @@ a{color:var(--data);text-underline-offset:4px}
 
 /* ---- Top bar ---- */
 .top{position:fixed;inset:0 0 auto 0;z-index:40;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(6,24,32,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.wordmark{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.22em;color:var(--fg);text-decoration:none}
-.wordmark span{color:var(--accent)}
+.wordmark{display:inline-grid;grid-template-columns:max-content max-content;grid-template-rows:auto auto;align-items:baseline;flex:none;text-decoration:none;color:var(--fg);padding:3px 0 5px;isolation:isolate}
+.brand-primary,.brand-dot{font-family:var(--mono);font-size:15px;font-weight:500;line-height:1.1;white-space:nowrap;z-index:1}
+.brand-primary{grid-column:1;grid-row:1;justify-self:end;letter-spacing:.20em;margin-right:.35em}
+/* The shared grid boundary is the dot centre AND the t–l junction. */
+.brand-dot{grid-column:2;grid-row:1;justify-self:start;transform:translateX(-50%);color:var(--accent);letter-spacing:0}
+.brand-atlas{grid-row:2;font-family:var(--serif);font-style:italic;font-size:28px;font-weight:400;letter-spacing:-.035em;line-height:1.05;color:var(--data);margin-top:-.22em;white-space:nowrap}
+.brand-atlas-lead{grid-column:1;justify-self:end}
+.brand-atlas-tail{grid-column:2;justify-self:start}
+.wordmark:hover .brand-atlas{color:var(--fg)}
 .top-links{display:flex;gap:1.6rem}
 .top-links a{font-family:var(--mono);font-size:12px;text-decoration:none;color:var(--muted)}
 .top-links a:hover{color:var(--accent)}
@@ -90,6 +97,17 @@ footer .dotsep{color:var(--accent);padding:0 6px}
   #seasons-scene{height:380vh}
   #gsat-scene{height:330vh}
   #rapid-scene{height:300vh}
+}
+@media (max-width:740px){
+  .top{padding:0 15px;gap:10px}
+  .brand-primary,.brand-dot{font-size:12.5px}
+  .brand-primary{letter-spacing:.17em}
+  .brand-atlas{font-size:24px}
+  .top-links{flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+  .top-links a{font-size:10.5px;line-height:1.4;white-space:nowrap}
+}
+@media (max-width:370px){
+  .brand-atlas{font-size:22px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

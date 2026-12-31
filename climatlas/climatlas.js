@@ -102,7 +102,7 @@
   /* ---------------- scenes ---------------- */
   const scenes = [];
 
-  /* ---- Scene 1: seasonal cycles by decade, then 2026 ---- */
+  /* ---- Scene 1: seasonal cycles, every year coloured by decade, then 2026 ---- */
   (function seasonsScene() {
     const S = byId('era5_pulse_global_t2m_c');
     const sc = document.getElementById('seasons-scene');
@@ -115,27 +115,59 @@
     const CAP0 = caption.textContent;
     srcLine(document.getElementById('seasons-src'), S);
 
-    const pts = parse(S);
-    const D0 = 1940, ND = 9;                 // 1940s .. 2020s
-    const sums = Array.from({ length: ND }, () => new Float64Array(365));
-    const cnts = Array.from({ length: ND }, () => new Float64Array(365));
-    const y2026 = new Array(365).fill(null);
-    for (const p of pts) {
+    // One curve per year, grouped as in the observatory's published seasonal figure.
+    const years = new Map();
+    for (const p of parse(S)) {
       const d = new Date(p.t);
       const mo = d.getUTCMonth(), day = d.getUTCDate();
-      if (mo === 1 && day === 29) continue;  // calendar-day convention: omit leap day
-      const idx = CUM[mo] + day - 1;
+      if (mo === 1 && day === 29) continue;        // calendar-day convention
       const y = d.getUTCFullYear();
-      if (y === 2026) { y2026[idx] = p.v; continue; }
-      const dec = Math.floor((y - D0) / 10);
-      if (dec < 0 || dec >= ND) continue;
-      sums[dec][idx] += p.v; cnts[dec][idx]++;
+      let a2 = years.get(y);
+      if (!a2) { a2 = new Float64Array(365).fill(NaN); years.set(y, a2); }
+      a2[CUM[mo] + day - 1] = p.v;
     }
-    const curves = sums.map((s2, i) => Array.from(s2, (v, j) => cnts[i][j] ? v / cnts[i][j] : null));
+    function yrs(from, to) {
+      const out = [];
+      for (let y = from; y <= to; y++) if (years.has(y)) out.push(y);
+      return out;
+    }
+    const GROUPS = [];
+    for (let d0 = 1940; d0 <= 2010; d0 += 10)
+      GROUPS.push({ label: d0 + 's', years: yrs(d0, d0 + 9) });
+    GROUPS.push({ label: '2020\u201325', years: yrs(2020, 2025) });
+    // Colour ramp matching the published figure's legend
+    const GC = ['#A58BE0', '#8B7BE8', '#4D8FE6', '#49C2E8', '#2EC4A9',
+                '#66CC5C', '#C4D44E', '#EDC63F', '#F0953C'];
+    const RED = '#EF5E55', MEANC = '#9FD4CC';
+
+    // 1991-2020 calendar-day mean, the dashed reference
+    const msum = new Float64Array(365), mcnt = new Float64Array(365);
+    for (let y = 1991; y <= 2020; y++) {
+      const a2 = years.get(y); if (!a2) continue;
+      for (let i = 0; i < 365; i++) if (Number.isFinite(a2[i])) { msum[i] += a2[i]; mcnt[i]++; }
+    }
+    const meanCurve = Array.from(msum, (v, i) => mcnt[i] ? v / mcnt[i] : NaN);
+    const y2026 = years.get(2026) || new Float64Array(365).fill(NaN);
+
     let v0 = Infinity, v1 = -Infinity;
-    for (const cu of curves.concat([y2026])) for (const v of cu) if (v != null) { if (v < v0) v0 = v; if (v > v1) v1 = v; }
-    const pad = (v1 - v0) * 0.08; v0 -= pad; v1 += pad;
-    const STEPS = ND + 1;
+    for (const a2 of years.values())
+      for (const v of a2) if (Number.isFinite(v)) { if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    const pad = (v1 - v0) * 0.06; v0 -= pad; v1 += pad;
+    const STEPS = GROUPS.length + 1;             // 9 groups, then 2026
+
+    function trace(c, X, Y, arr, upTo, color, width, alpha) {
+      c.globalAlpha = alpha; c.strokeStyle = color; c.lineWidth = width; c.lineJoin = 'round';
+      c.beginPath(); let open = false, lx = 0, lv = NaN;
+      for (let i = 0; i < upTo; i++) {
+        const v = arr[i];
+        if (!Number.isFinite(v)) { open = false; continue; }
+        const x = X(i), yy = Y(v);
+        if (!open) { c.moveTo(x, yy); open = true; } else c.lineTo(x, yy);
+        lx = x; lv = v;
+      }
+      c.stroke(); c.globalAlpha = 1;
+      return { lx, lv };
+    }
 
     function render(prog) {
       const { c, w, h } = surface(canvas);
@@ -149,41 +181,46 @@
         c.fillText(MLETTER[m], X(centre), h - pads.b + 8);
       }
 
-      const s = prog * STEPS;
-      const done = Math.min(STEPS, Math.floor(s));
-      const frac = Math.min(1, s - Math.floor(s));
+      const s2 = prog * STEPS;
+      const done = Math.min(STEPS, Math.floor(s2));
+      const frac = Math.min(1, s2 - Math.floor(s2));
 
-      function trace(cu, upTo, color, width) {
-        c.strokeStyle = color; c.lineWidth = width; c.lineJoin = 'round';
-        c.beginPath(); let open = false, lx = 0, ly = 0;
-        for (let i = 0; i < upTo; i++) {
-          const v = cu[i];
-          if (v == null) { open = false; continue; }
-          const x = X(i), y = Y(v);
-          if (!open) { c.moveTo(x, y); open = true; } else c.lineTo(x, y);
-          lx = x; ly = v;
+      for (let g = 0; g < Math.min(done, GROUPS.length); g++)
+        for (const y of GROUPS[g].years)
+          trace(c, X, Y, years.get(y), 365, GC[g], 1, 0.5);
+
+      let label, cap = CAP0, tint;
+      if (done < GROUPS.length) {                // this decade populating, year by year
+        const G = GROUPS[done], nY = G.years.length;
+        const pos = frac * nY, full = Math.floor(pos), f2 = pos - full;
+        for (let k = 0; k < Math.min(full, nY); k++)
+          trace(c, X, Y, years.get(G.years[k]), 365, GC[done], 1, 0.5);
+        const ay = years.get(G.years[Math.min(full, nY - 1)]);
+        if (ay) {
+          const upTo = Math.max(2, Math.round((full < nY ? f2 : 1) * 365));
+          const tip = trace(c, X, Y, ay, upTo, GC[done], 1.7, 0.95);
+          if (Number.isFinite(tip.lv)) {
+            c.fillStyle = C.accent; c.beginPath(); c.arc(tip.lx, Y(tip.lv), 3, 0, 7); c.fill();
+          }
         }
-        c.stroke();
-        return { lx, ly };
-      }
-
-      for (let i = 0; i < Math.min(done, ND); i++)
-        trace(curves[i], 365, lerpColor('#2F5B65', '#A9DAD3', i / (ND - 1)), 1.3);
-
-      let label, cap = CAP0;
-      if (done < ND) {                       // a decade is mid-draw
-        const upTo = Math.max(2, Math.round(frac * 365));
-        const tip = trace(curves[done], upTo, lerpColor('#2F5B65', '#A9DAD3', done / (ND - 1)), 1.6);
-        c.fillStyle = C.accent; c.beginPath(); c.arc(tip.lx, Y(tip.ly), 3.2, 0, 7); c.fill();
-        label = (D0 + 10 * done) + 's';
-      } else {                               // 2026, one year drawn daily
+        label = G.label; tint = GC[done];
+      } else {                                   // 2026, one year, in red
         const upTo = done >= STEPS ? 365 : Math.max(2, Math.round(frac * 365));
-        const tip = trace(y2026, upTo, C.accent, 2.4);
-        c.fillStyle = C.accent; c.beginPath(); c.arc(tip.lx, Y(tip.ly), 3.6, 0, 7); c.fill();
-        label = '2026';
-        cap = 'Then 2026: not a decade\u2019s average, one single year, drawn day by day.';
+        const tip = trace(c, X, Y, y2026, upTo, RED, 2.6, 1);
+        if (Number.isFinite(tip.lv)) {
+          c.fillStyle = RED; c.beginPath(); c.arc(tip.lx, Y(tip.lv), 3.8, 0, 7); c.fill();
+        }
+        label = '2026'; tint = RED;
+        cap = 'Then 2026: not an average, one single year, drawn day by day.';
       }
+
+      // the 1991-2020 mean rides on top as the dashed reference
+      c.save(); c.setLineDash([6, 5]);
+      trace(c, X, Y, meanCurve, 365, MEANC, 1.5, 0.9);
+      c.restore();
+
       if (readout.textContent !== label) readout.textContent = label;
+      if (readout.style.color !== tint) readout.style.color = tint;
       if (caption.textContent !== cap) caption.textContent = cap;
     }
     scenes.push({ sc, render, last: -1 });

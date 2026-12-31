@@ -47,7 +47,7 @@ h2{font-size:clamp(1.5rem,2.8vw,2.2rem);font-weight:300;font-style:italic;margin
 /* ---- Full-bleed scrubbed slides ---- */
 .scene-act{display:block;padding:0}
 .scene{position:relative}
-#seasons-scene{height:460vh}
+#seasons-scene{height:560vh}
 #gsat-scene{height:400vh}
 #rapid-scene{height:360vh}
 .scene-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}

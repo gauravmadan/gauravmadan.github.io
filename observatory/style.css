@@ -33,10 +33,14 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 
 /* ---- Top bar -------------------------------------------------------- */
 .top{height:var(--top-height);display:flex;gap:20px;align-items:center;padding:0 30px;border-bottom:1px solid var(--line);background:rgba(6,24,32,.92);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
-.wordmark{display:inline-flex;flex-direction:column;align-items:flex-start;flex:none;text-decoration:none;color:var(--fg);padding:3px 0 5px;isolation:isolate}
-.brand-primary{font-family:var(--mono);letter-spacing:.20em;font-size:15px;font-weight:500;line-height:1.1;white-space:nowrap;z-index:1}
-.brand-dot{color:var(--accent)}
-.brand-atlas{font-family:var(--serif);font-style:italic;font-size:36px;font-weight:400;letter-spacing:-.045em;line-height:1.05;color:var(--data);margin-top:-.22em;margin-left:0;white-space:nowrap}
+.wordmark{display:inline-grid;grid-template-columns:max-content max-content;grid-template-rows:auto auto;align-items:baseline;flex:none;text-decoration:none;color:var(--fg);padding:3px 0 5px;isolation:isolate}
+.brand-primary,.brand-dot{font-family:var(--mono);font-size:15px;font-weight:500;line-height:1.1;white-space:nowrap;z-index:1}
+.brand-primary{grid-column:1;grid-row:1;justify-self:end;letter-spacing:.20em;margin-right:.35em}
+/* The shared grid boundary is the dot centre AND the t–l junction. */
+.brand-dot{grid-column:2;grid-row:1;justify-self:start;transform:translateX(-50%);color:var(--accent);letter-spacing:0}
+.brand-atlas{grid-row:2;font-family:var(--serif);font-style:italic;font-size:28px;font-weight:400;letter-spacing:-.035em;line-height:1.05;color:var(--data);margin-top:-.22em;white-space:nowrap}
+.brand-atlas-lead{grid-column:1;justify-self:end}
+.brand-atlas-tail{grid-column:2;justify-self:start}
 .wordmark:hover .brand-atlas{color:var(--fg)}
 .home{margin-left:auto;font-family:var(--mono);font-size:12px;text-decoration:none;color:var(--muted)}
 .home:hover{color:var(--accent)}
@@ -170,8 +174,9 @@ footer span{padding:0 5px;color:var(--accent)}
 @media(max-width:740px){
   :root{--top-height:72px}
   .top{padding:0 15px;gap:10px}
-  .brand-primary{font-size:12.5px;letter-spacing:.17em}
-  .brand-atlas{font-size:30px}
+  .brand-primary,.brand-dot{font-size:12.5px}
+  .brand-primary{letter-spacing:.17em}
+  .brand-atlas{font-size:24px}
   .home{font-size:11px;white-space:nowrap}
   .shell{display:block}
   .rail{position:static;height:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
@@ -196,7 +201,7 @@ footer span{padding:0 5px;color:var(--accent)}
   .sampling{height:330px}
 }
 @media(max-width:370px){
-  .brand-atlas{font-size:27px}
+  .brand-atlas{font-size:22px}
   .cards,.feature-grid{grid-template-columns:1fr}
   .value{font-size:25px}
 }

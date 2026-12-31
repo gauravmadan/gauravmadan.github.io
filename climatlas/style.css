@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CLIMATLAS : one-stop scroll summary of the Earth system
+   CLIMATLAS v2 : full-bleed scroll instruments
    Family member of oceanografer.com's abyssal register.
    ========================================================================== */
 :root{
@@ -15,7 +15,7 @@
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--serif);font-weight:300}
 a{color:var(--data);text-underline-offset:4px}
-.wrap{max-width:820px;margin:0 auto;padding:0 1.5rem}
+.wrap{max-width:860px;margin:0 auto;padding:0 1.5rem}
 
 /* ---- Top bar ---- */
 .top{position:fixed;inset:0 0 auto 0;z-index:40;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(6,24,32,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -32,36 +32,40 @@ a{color:var(--data);text-underline-offset:4px}
 .act-rail li{position:absolute;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--line-strong);transition:background .3s,box-shadow .3s}
 .act-rail li.on{background:var(--accent);box-shadow:0 0 0 4px rgba(208,138,60,.22)}
 
-/* ---- Acts ---- */
-.act{min-height:92vh;display:flex;align-items:center;padding:10vh 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
-.act:last-child{border-bottom:0}
-.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--accent);font-weight:500;margin-bottom:1.1rem}
+/* ---- Text acts (title, close) ---- */
+.act{min-height:92vh;display:flex;align-items:center;padding:10vh 0}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--accent);font-weight:500;margin-bottom:1rem}
 h1{font-size:clamp(3rem,7vw,5.2rem);font-weight:300;letter-spacing:-.02em;line-height:1.03;margin-bottom:1.2rem}
-h2{font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:300;font-style:italic;margin-bottom:1.6rem}
-.lede{font-size:1.12rem;color:#C2D5D9;max-width:36em}
+h2{font-size:clamp(1.5rem,2.8vw,2.2rem);font-weight:300;font-style:italic;margin:0}
+.act-title h2,.act-close h2{margin-bottom:1.6rem}
+.lede{font-size:1.12rem;color:#C2D5D9;max-width:38em}
 .act-title{min-height:100vh}
 .stamp,.cue{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:1.6rem;letter-spacing:.06em}
 .cue .arrow{display:inline-block;color:var(--accent);animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 
-/* ---- Panels & charts ---- */
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:18px 20px;margin:0 0 18px}
-.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.panel-head h3{font-size:1rem;font-weight:500;font-style:normal}
-.latest{font-family:var(--mono);font-size:13px;color:var(--accent);white-space:nowrap}
-.chart{display:block;width:100%;height:190px;margin:10px 0 6px}
-.chart-tall{height:min(300px,38vh)}
-.src{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
-.src a{color:var(--faint)}
-.panel.pending{color:var(--muted);font-family:var(--mono);font-size:13px}
-
-/* ---- Scrubbed scene ---- */
-.scene-act{display:block;padding:0;align-items:stretch}
-.scene{height:340vh;position:relative}
+/* ---- Full-bleed scrubbed slides ---- */
+.scene-act{display:block;padding:0}
+.scene{position:relative}
+#seasons-scene{height:460vh}
+#gsat-scene{height:400vh}
+#rapid-scene{height:360vh}
 .scene-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}
-.scene-panel{margin-bottom:12px}
-.beats{position:relative;min-height:4.6em}
-.beat{position:absolute;inset:0 auto auto 0;max-width:40em;font-size:1.08rem;font-style:italic;color:#C9DADD;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;pointer-events:none}
+.slide{width:min(94vw,1700px);margin:0 auto;padding:60px 1.5rem 0}
+
+.slide-head{display:flex;justify-content:space-between;align-items:flex-end;gap:2rem;margin-bottom:1.1rem}
+.readout{font-family:var(--mono);font-weight:500;font-size:clamp(1.7rem,4.2vw,3.2rem);color:var(--accent);letter-spacing:.03em;line-height:1;white-space:nowrap}
+
+.chart-full{display:block;width:100%;height:58vh;background:var(--panel-deep);border:1px solid var(--line);border-radius:3px}
+
+.slide-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:2.5rem;margin-top:1rem;min-height:5.2em}
+.caption{font-style:italic;color:#AFC6CA;font-size:1.05rem;max-width:46em}
+.src{font-family:var(--mono);font-size:10.5px;color:var(--faint);white-space:nowrap;padding-top:.35em}
+.src a{color:var(--faint)}
+
+/* Beat captions (RAPID) */
+.beats{position:relative;flex:1;min-height:4.8em}
+.beat{position:absolute;inset:0 auto auto 0;max-width:44em;font-size:1.05rem;font-style:italic;color:#C9DADD;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;pointer-events:none}
 .beat.on{opacity:1;transform:none}
 
 /* ---- Close ---- */
@@ -76,15 +80,21 @@ footer .dotsep{color:var(--accent);padding:0 6px}
 /* ---- Responsive & motion ---- */
 @media (max-width:900px){
   .act-rail{display:none}
-  .chart{height:160px}
-  .chart-tall{height:30vh}
-  .scene{height:300vh}
+  .slide{padding-top:70px}
+  .slide-head{flex-direction:column;align-items:flex-start;gap:.6rem}
+  .readout{font-size:1.6rem}
+  .chart-full{height:46vh}
+  .slide-foot{flex-direction:column;gap:.8rem;min-height:7em}
+  .src{white-space:normal}
+  #seasons-scene{height:380vh}
+  #gsat-scene{height:330vh}
+  #rapid-scene{height:300vh}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .cue .arrow{animation:none}
   .beat{position:static;opacity:1;transform:none;margin-bottom:.8em;transition:none}
   .beats{min-height:0}
-  .scene{height:auto}
-  .scene-sticky{position:static;height:auto;overflow:visible;padding:10vh 0}
+  #seasons-scene,#gsat-scene,#rapid-scene{height:auto}
+  .scene-sticky{position:static;height:auto;overflow:visible;padding:12vh 0}
 }

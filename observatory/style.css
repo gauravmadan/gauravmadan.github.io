@@ -50,11 +50,11 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 .rail{position:sticky;top:var(--top-height);height:calc(100vh - var(--top-height));padding:26px 14px 22px;background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column}
 .rail-label{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--accent);font-weight:500;padding-left:12px;margin:4px 0 14px}
 nav{display:grid;gap:4px}
-nav button{text-align:left;display:flex;align-items:center;gap:11px;background:transparent;border:1px solid transparent;border-radius:3px;padding:10px 12px;color:#A9C2C8;font-family:var(--mono);font-size:12.5px;letter-spacing:.01em}
+nav button,nav a.nav-external{text-align:left;display:flex;align-items:center;gap:11px;background:transparent;border:1px solid transparent;border-radius:3px;padding:10px 12px;color:#A9C2C8;font-family:var(--mono);font-size:12.5px;letter-spacing:.01em}
 nav button svg{width:16px;height:16px;flex:none;stroke:var(--faint);transition:stroke .15s}
 nav button[aria-current]{background:#10303D;border-color:var(--line-strong);color:#EDF7F5}
 nav button[aria-current] svg{stroke:var(--accent)}
-nav button:hover{background:#0E2A36}
+nav button:hover,nav a.nav-external:hover{background:#0E2A36}
 nav button:hover svg{stroke:var(--accent)}
 .rail-bottom{margin-top:auto;padding:8px 12px 18px;color:var(--muted);font-size:13px}
 .rail-bottom .rail-label{padding:0}
@@ -183,7 +183,7 @@ footer span{padding:0 5px;color:var(--accent)}
   .rail-label,.rail-bottom{display:none}
   nav{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}
   nav::-webkit-scrollbar{display:none}
-  nav button{white-space:nowrap;flex:none;padding:8px 11px;font-size:11.5px}
+  nav button,nav a.nav-external{white-space:nowrap;flex:none;padding:8px 11px;font-size:11.5px}
   nav button svg{width:14px;height:14px}
   main{padding:18px 15px}
   .hero{grid-template-columns:1fr;padding:23px}
@@ -229,13 +229,13 @@ footer span{padding:0 5px;color:var(--accent)}
 .nav-group-label{margin:16px 0 2px;padding:0 12px;color:var(--faint);font:500 10px/1.4 var(--mono);letter-spacing:.13em}
 nav button.segment-nav{font-weight:500;color:var(--fg);border-left:2px solid var(--data)}
 nav button[data-tab="archive"]{border-left-color:var(--accent)}
-nav button.subnav{padding-left:24px;font-size:12px}
+nav button.subnav,nav a.nav-external.subnav{padding-left:24px;font-size:12px}
 .segment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:16px 0 30px}
 .feature.segment-feature{min-height:158px;align-items:flex-start;padding:24px 23px;border-top:3px solid var(--data);background:linear-gradient(145deg,#103540,#0c2733)}
 .feature.segment-feature.archive-feature{border-top-color:var(--accent);background:linear-gradient(145deg,#20323a,#0c2733)}
 .segment-feature strong{font:400 clamp(23px,2.5vw,32px)/1.2 var(--serif);margin-bottom:10px}
 .segment-feature span{font-size:14px;line-height:1.55}
-@media(max-width:740px){.rail{overflow:visible}.nav-group-label{display:none}nav button.subnav{padding-left:12px}}
+@media(max-width:740px){.rail{overflow:visible}.nav-group-label{display:none}nav button.subnav,nav a.nav-external.subnav{padding-left:12px}}
 @media(max-width:640px){.segment-grid{grid-template-columns:1fr}.feature.segment-feature{min-height:126px;padding:18px}}
 
 
@@ -279,3 +279,7 @@ nav button.subnav{padding-left:24px;font-size:12px}
 .compare-source p{font-size:13px;line-height:1.5;margin:5px 0}
 .compare-source p.meta{font-size:11px}
 @media(max-width:740px){.ocean-compare{padding:12px}.compare-dropdown{flex-basis:100%;max-width:none}.compare-menu{width:100%}.compare-canvas{height:360px}}
+
+/* External sidebar links follow the section navigation without JS routing. */
+nav a.nav-external{text-decoration:none}
+nav a.nav-external:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

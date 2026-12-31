@@ -28,7 +28,7 @@
 
   const stampText = snap && snap.generated
     ? 'Snapshot published ' + String(snap.generated).slice(0, 10)
-    : 'No published snapshot found';
+    : 'Snapshot could not be loaded';
   const stampEl = document.getElementById('stamp');
   const stampFoot = document.getElementById('stamp-foot');
   if (stampEl) stampEl.textContent = stampText;

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delhi Atmospheric Watch | Oceanografer</title>
+<link rel="canonical" href="https://oceanografer.com/DelhiAtm/">
+<meta name="description" content="Near-real-time atmospheric observations, weather forecasts, fog and air quality monitoring for Delhi.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header class="mast"><div><div class="eyebrow"><span class="mark"></span> INDEPENDENT ATMOSPHERIC OBSERVATORY</div><h1>Delhi <i>Atmospheric Watch</i><span class="dot">.</span></h1><p>National Capital Territory, India · 28.56°N, 77.10°E</p></div><div class="clock"><b id="clock">--:--:--</b><span>INDIAN STANDARD TIME</span></div></header>
+<main>
+<div id="banner" role="status" class="banner">Connecting to the observation feed…</div>
+<section class="hero grid">
+<article class="panel current"><div class="heading"><h2>Current conditions</h2><span class="tag">OBSERVED · VIDP</span></div><div class="hero-main"><div><span class="huge" id="temperature">--</span><span class="unit">°C</span><div id="condition" class="condition">Unavailable</div></div><div class="wind"><svg viewBox="0 0 90 90" width="90" aria-label="Wind direction"><circle cx="45" cy="45" r="32" fill="none" stroke="#526165"/><g fill="#a4b2b4" font-size="9" text-anchor="middle"><text x="45" y="10">N</text><text x="45" y="85">S</text><text x="83" y="48">E</text><text x="7" y="48">W</text></g><path id="arrow" d="M45 17L53 44L45 39L37 44Z" fill="#ecb17a" visibility="hidden"/><circle cx="45" cy="45" r="3" fill="#ecb17a"/></svg><span id="wind-now">-- m/s</span></div></div>
+<div class="stats"><div><label>Dew point</label><b id="dew">--</b></div><div><label>Humidity</label><b id="humidity">--</b></div><div><label>Visibility</label><b id="visibility">--</b></div><div><label>QNH</label><b id="pressure">--</b></div></div>
+<p class="meta" id="obs-meta">Source: NOAA Aviation Weather Center · IGI Airport</p></article>
+<article class="panel air"><div class="heading"><h2>Air quality</h2><span class="tag">OBSERVED · CPCB</span></div><label class="select-label" for="station">Monitoring station</label><select id="station" disabled><option>No station data</option></select><div class="aq-main"><div><span class="huge" id="pm25">--</span><span class="unit"> µg/m³</span><div class="condition">PM₂.₅ · reported average</div></div></div><div class="pollutants" id="pollutants"></div><p class="meta" id="aq-meta">National AQI is not inferred from incomplete pollutant data.</p></article>
+</section>
+<section class="panel wide"><div class="heading"><h2>Atmospheric evolution</h2><span class="tag">OBSERVED · LAST 48 HOURS</span></div><div class="toolbar" id="obs-controls"><label><input type="checkbox" value="temperature" checked> Air temperature</label><label><input type="checkbox" value="dewpoint" checked> Dew point</label><label><input type="checkbox" value="humidity"> Humidity</label><label><input type="checkbox" value="wind"> Wind</label><label><input type="checkbox" value="visibility"> Visibility</label><label><input type="checkbox" value="qnh"> QNH</label></div><div class="chart" id="obs-chart" aria-label="Observed meteorological time series"></div><p class="meta">Times shown in IST. Axes are grouped by physical quantity; gaps are preserved.</p></section>
+<section class="grid">
+<article class="panel"><div class="heading"><h2>Seven-day forecast</h2><span class="tag">ECMWF IFS</span></div><div id="forecast-days" class="daily"></div><p class="meta" id="forecast-meta">Model grid near IGI Airport · hourly values</p></article>
+<article class="panel"><div class="heading"><h2>Fog & mixing layer</h2><span class="tag">MODEL · NEXT 48 HOURS</span></div><div class="toolbar"><label><input type="checkbox" value="boundary_layer_height" checked class="model-toggle"> Layer height</label><label><input type="checkbox" value="visibility" checked class="model-toggle"> Visibility</label><label><input type="checkbox" value="relative_humidity_2m" class="model-toggle"> Humidity</label></div><div class="chart" id="mix-chart"></div><p class="meta">Predicted boundary-layer height, not measured inversion height. Visibility forecast is not an official fog warning.</p></article>
+</section>
+<section class="grid">
+<article class="panel"><div class="heading"><h2>Delhi precipitation climatology</h2><span class="tag">IMD · 1991–2020</span></div><div id="rain-chart" class="chart"></div><p class="meta">New Delhi (Palam) · monthly mean rainfall · 692 mm annually (rounded).</p></article>
+<article class="panel"><div class="heading"><h2>Delhi temperature climatology</h2><span class="tag">IMD · 1991–2020</span></div><div id="climate-chart" class="chart"></div><p class="meta">New Delhi (Palam) · mean daily minimum and maximum by month.</p></article>
+</section>
+<section class="panel"><div class="heading"><h2>Air quality monitoring network</h2><span class="tag">CPCB · DELHI</span></div><div class="table-wrap"><table><thead><tr><th>Station</th><th>PM₂.₅</th><th>PM₁₀</th><th>NO₂</th><th>O₃</th><th>PM₂.₅ time (IST)</th></tr></thead><tbody id="network"></tbody></table></div><p class="meta">Reported pollutant averages (µg/m³ for these species); missing values are not zeros. Older readings are flagged.</p></section>
+<section class="panel links"><div class="heading"><h2>Official guidance & imagery</h2></div><a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener">IMD weather warnings and radar ↗</a><a href="https://ews.tropmet.res.in/" target="_blank" rel="noopener">IITM Delhi air quality forecasts ↗</a><a href="https://aviationweather.gov/data/metar/?ids=VIDP" target="_blank" rel="noopener">Airport METAR reports ↗</a><a href="https://data.gov.in/resource/real-time-air-quality-index-various-locations" target="_blank" rel="noopener">CPCB open data ↗</a></section>
+</main>
+<footer><div>Delhi Atmospheric Watch<span class="dot">.</span> <span>Independent scientific dashboard · not an official warning service</span></div><div><a href="https://open-meteo.com/en/docs/ecmwf-api">Open-Meteo / ECMWF</a> · <a href="https://mausam.imd.gov.in/newdelhi/mcdata/palam2.pdf">IMD climatology</a> · <a href="https://aviationweather.gov/data/api/">NOAA AWC</a></div></footer>
+</body></html>

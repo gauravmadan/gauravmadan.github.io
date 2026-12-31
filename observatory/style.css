@@ -36,7 +36,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 .wordmark{display:inline-flex;flex-direction:column;align-items:flex-start;flex:none;text-decoration:none;color:var(--fg);padding:3px 0 5px;isolation:isolate}
 .brand-primary{font-family:var(--mono);letter-spacing:.20em;font-size:15px;font-weight:500;line-height:1.1;white-space:nowrap;z-index:1}
 .brand-dot{color:var(--accent)}
-.brand-atlas{font-family:var(--serif);font-style:italic;font-size:36px;font-weight:400;letter-spacing:-.045em;line-height:1.05;color:var(--data);margin-top:-.22em;margin-left:57px;white-space:nowrap}
+.brand-atlas{font-family:var(--serif);font-style:italic;font-size:36px;font-weight:400;letter-spacing:-.045em;line-height:1.05;color:var(--data);margin-top:-.22em;margin-left:0;white-space:nowrap}
 .wordmark:hover .brand-atlas{color:var(--fg)}
 .home{margin-left:auto;font-family:var(--mono);font-size:12px;text-decoration:none;color:var(--muted)}
 .home:hover{color:var(--accent)}
@@ -171,7 +171,7 @@ footer span{padding:0 5px;color:var(--accent)}
   :root{--top-height:72px}
   .top{padding:0 15px;gap:10px}
   .brand-primary{font-size:12.5px;letter-spacing:.17em}
-  .brand-atlas{font-size:30px;margin-left:43px}
+  .brand-atlas{font-size:30px}
   .home{font-size:11px;white-space:nowrap}
   .shell{display:block}
   .rail{position:static;height:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
@@ -196,7 +196,7 @@ footer span{padding:0 5px;color:var(--accent)}
   .sampling{height:330px}
 }
 @media(max-width:370px){
-  .brand-atlas{font-size:27px;margin-left:36px}
+  .brand-atlas{font-size:27px}
   .cards,.feature-grid{grid-template-columns:1fr}
   .value{font-size:25px}
 }

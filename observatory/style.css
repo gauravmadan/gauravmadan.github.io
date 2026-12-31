@@ -237,3 +237,45 @@ nav button.subnav{padding-left:24px;font-size:12px}
 .segment-feature span{font-size:14px;line-height:1.55}
 @media(max-width:740px){.rail{overflow:visible}.nav-group-label{display:none}nav button.subnav{padding-left:12px}}
 @media(max-width:640px){.segment-grid{grid-template-columns:1fr}.feature.segment-feature{min-height:126px;padding:18px}}
+
+
+/* Operational ocean comparison: one plot, one common time axis, native quantity scales. */
+.ocean-compare{padding:19px;overflow:visible}
+.compare-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.compare-dropdown{position:relative;flex:1 1 300px;min-width:0;max-width:560px}
+.compare-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:9px 12px;background:var(--panel-deep);border:1px solid var(--line-strong);border-radius:3px;font:500 12px/1.4 var(--mono);color:var(--fg);cursor:pointer}
+.compare-summary::-webkit-details-marker{display:none}
+.compare-summary::after{content:"▾";color:var(--data)}
+.compare-dropdown[open] .compare-summary::after{content:"▴"}
+.compare-menu{position:absolute;top:calc(100% + 5px);left:0;width:min(560px,100%);max-height:min(500px,65vh);z-index:9;padding:12px;background:var(--panel-deep);border:1px solid var(--line-strong);border-radius:3px;box-shadow:0 12px 30px #0007;overflow:auto}
+.compare-search{position:sticky;top:0;z-index:1;width:100%;padding:8px 10px;background:#102E3A;border:1px solid var(--line-strong);border-radius:2px;color:var(--fg);font:12px var(--mono)}
+.compare-option-group{margin:10px 0 12px}
+.compare-option-group h4{font:500 11px/1.45 var(--mono);color:var(--data);margin:4px 0 6px}
+.compare-option{display:flex;align-items:flex-start;gap:8px;padding:6px 5px;font-size:13px;line-height:1.35;cursor:pointer}
+.compare-option[hidden],.compare-option-group[hidden]{display:none}
+.compare-option:hover{background:#153643}
+.compare-option input{flex:none;margin-top:2px;accent-color:var(--data)}
+.compare-option:has(input:disabled){opacity:.55;cursor:default}
+.compare-clear,.compare-remove{border:1px solid var(--line-strong);background:transparent;color:var(--muted);border-radius:3px;font:11px var(--mono);padding:7px 9px}
+.compare-clear:hover,.compare-remove:hover{color:var(--accent);border-color:var(--accent)}
+.compare-clear:disabled{opacity:.45;cursor:default}
+.compare-annual{white-space:nowrap}
+.compare-chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
+.compare-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 7px 5px 9px;background:var(--panel-deep);border:1px solid var(--line);border-radius:3px;font-size:13px;line-height:1.25;color:var(--fg)}
+.compare-swatch{display:inline-block;width:11px;height:4px;flex:none;border-radius:2px}
+.compare-axis-tag{flex:none;color:var(--muted);font:10px var(--mono)}
+.compare-remove{padding:0 4px;font-size:17px;line-height:1.1;border:0}
+.compare-date-note{margin:6px 0 10px}
+.compare-chart-scroll{max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-color:var(--line-strong) var(--panel-deep)}
+.compare-canvas{display:block;width:100%;height:clamp(340px,46vw,510px)}
+.compare-readout{min-height:30px;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.compare-reading{display:flex;align-items:baseline;gap:7px}
+.compare-readout-date{color:var(--fg);font-weight:500}
+.compare-provenance{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}
+.compare-provenance summary{cursor:pointer;font:12px var(--mono);color:var(--muted)}
+.compare-sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:12px}
+.compare-source{padding:12px;background:var(--panel-deep);border:1px solid var(--line);border-radius:3px}
+.compare-source strong{color:var(--fg);font-size:14px}
+.compare-source p{font-size:13px;line-height:1.5;margin:5px 0}
+.compare-source p.meta{font-size:11px}
+@media(max-width:740px){.ocean-compare{padding:12px}.compare-dropdown{flex-basis:100%;max-width:none}.compare-menu{width:100%}.compare-canvas{height:360px}}

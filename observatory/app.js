@@ -202,6 +202,252 @@ function seriesGroup(name,desc,items,range='all',minimum=2){
  if(enough.length)charts(enough,range);
  if(sparse.length){const g=el('div','cards');sparse.forEach(s=>g.append(card(s)));content.append(g)}
 }
+// The operational ocean comparison shares axes only for like physical quantities.
+// Equal units alone are insufficient (e.g. sea-level departure and mixed-layer depth).
+const oceanCompareState={ids:null,range:'90',annual:false,colors:new Map(),nextColor:0};
+const oceanColors=['#6FC6BC','#F1A65F','#80AEF6','#E7CB72','#CC9CE8','#FF8178','#A5D78D','#68CADF','#E6A0BE','#B8B7F2','#F2DBAB','#8DD7B9'];
+const oceanDashes=[[],[7,3],[2,3],[9,3,2,3]];
+function oceanQuantity(s){
+ const k=s.id||'',u=s.unit||'';
+ let kind;
+ if(/sst.*anomaly/.test(k))kind='Temperature anomaly';
+ else if(/^(global60_sst_|spna_sst_|ostia_)|_thetao_|^argo_.*ct\d/.test(k))kind='Temperature';
+ else if(/_so_|^argo_.*sp\d|^glorys_.*sss/.test(k))kind='Practical salinity';
+ else if(/_sigma0_/.test(k))kind='Potential density anomaly σ₀';
+ else if(/_sigma2_/.test(k))kind='Potential density anomaly σ₂';
+ else if(/_ohc_|^ohc_/.test(k))kind='Heat content';
+ else if(/_fwc_/.test(k))kind='Freshwater content';
+ else if(/_sla_/.test(k))kind='Sea-level departure';
+ else if(/_anomaly_ke|_eke_/.test(k))kind='Anomaly kinetic energy';
+ else if(/_mld(?:_|$)/.test(k))kind='Mixed-layer depth';
+ else if(/_profile_count/.test(k))kind='Profile count';
+ else kind=s.title||k;
+ return {key:kind+'|'+u,label:kind,unit:u};
+}
+function oceanCategory(s){
+ const k=s.id||'';
+ if(/^(global60_sst_|spna_sst_|ostia_|duacs_)/.test(k))return 'Surface observations and altimetry';
+ if(/_thetao_/.test(k))return 'Operational ocean temperature';
+ if(/_so_/.test(k))return 'Operational ocean salinity';
+ if(/_sigma[02]_/.test(k))return 'Operational ocean density';
+ if(/_ohc_|_fwc_/.test(k))return 'Integrated heat and freshwater content';
+ if(/^(model_|argo_)/.test(k))return 'Mixed layer and Argo sampling';
+ return 'Other operational ocean records';
+}
+function oceanSamples(points){
+ return (points||[]).filter(p=>p&&p[1]!==null&&p[1]!==undefined&&p[1]!==''&&Number.isFinite(Number(p[1]))&&Number.isFinite(Date.parse(p[0])))
+  .map(p=>({t:Date.parse(p[0]),v:Number(p[1])})).sort((a,b)=>a.t-b.t);
+}
+function oceanCadence(pts){
+ const gaps=pts.slice(1).map((p,i)=>p.t-pts[i].t).filter(v=>v>0).sort((a,b)=>a-b);
+ return gaps[Math.floor(gaps.length/2)]||0;
+}
+function oceanNearest(pts,t){
+ let lo=0,hi=pts.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(pts[mid].t<t)lo=mid+1;else hi=mid}
+ const before=pts[lo-1],after=pts[lo];
+ return !before?after:!after?before:Math.abs(before.t-t)<=Math.abs(after.t-t)?before:after;
+}
+function oceanComparisons(selected,range,annual){
+ const entries=selected.map(s=>{
+  const raw=oceanSamples(s.points),q=oceanQuantity(s);
+  if(!oceanCompareState.colors.has(s.id))oceanCompareState.colors.set(s.id,oceanCompareState.nextColor++);
+  const n=oceanCompareState.colors.get(s.id);
+  return {s,raw,q,color:oceanColors[n%oceanColors.length],dash:oceanDashes[Math.floor(n/oceanColors.length)%oceanDashes.length],step:oceanCadence(raw)};
+ });
+ const latest=entries.reduce((v,e)=>Math.max(v,e.raw.at(-1)?.t??-Infinity),-Infinity);
+ const cutoff=range==='all'?-Infinity:latest-Number(range)*86400000;
+ const axes=[],byKey=new Map();
+ let minx=Infinity,maxx=-Infinity;
+ for(const e of entries){
+  e.points=e.raw.filter(p=>p.t>=cutoff);
+  for(const p of e.points){minx=Math.min(minx,p.t);maxx=Math.max(maxx,p.t)}
+  if(!byKey.has(e.q.key)){
+   const a={...e.q,index:axes.length,color:e.color,min:Infinity,max:-Infinity,entries:[]};
+   axes.push(a);byKey.set(e.q.key,a);
+  }
+  e.axis=byKey.get(e.q.key);e.axis.entries.push(e);
+ }
+ for(const e of entries){
+  e.mean=annual&&e.points.length?oceanSamples(e.s.annual_mean).filter(p=>p.t>=minx&&p.t<=maxx):[];
+  for(const p of [...e.points,...e.mean]){e.axis.min=Math.min(e.axis.min,p.v);e.axis.max=Math.max(e.axis.max,p.v)}
+ }
+ if(minx===maxx){minx-=43200000;maxx+=43200000}
+ for(const a of axes){
+  a.hasData=Number.isFinite(a.min)&&Number.isFinite(a.max);
+  if(!a.hasData)continue;
+  if(/anomaly|departure/i.test(a.label)&&!/^Potential density/.test(a.label)){a.min=Math.min(a.min,0);a.max=Math.max(a.max,0)}
+  if(a.min===a.max){const d=Math.max(Math.abs(a.min)*.025,.000001);a.min-=d;a.max+=d}
+  const margin=(a.max-a.min)*.08;a.min-=margin;a.max+=margin;
+ }
+ return {entries,axes,minx,maxx,latest};
+}
+function axisName(a){return a.label+(a.unit?' ('+(a.unit==='1'?'dimensionless':a.unit)+')':'')}
+function axisPosition(a){return a.index===0?'Left Y':'Right Y'+a.index}
+function oceanTick(v,a){
+ const delta=(a.max-a.min)/4,abs=Math.abs(v);
+ if((abs!==0&&abs<.00001)||abs>=1e7)return v.toExponential(1);
+ const digits=Math.max(0,Math.min(7,Math.ceil(-Math.log10(delta))+1));
+ return (Math.abs(v)<10**(-digits)*.5?0:v).toLocaleString('en-GB',{maximumFractionDigits:digits});
+}
+function oceanComparePlot(canvas,model,readout){
+ const {entries,axes,minx,maxx}=model,[c,w,h]=sizing(canvas);
+ const pad={l:94,r:Math.max(24,(axes.length-1)*96+10),t:20,b:40};
+ const right=w-pad.r,bottom=h-pad.b;
+ const hasData=entries.some(e=>e.points.length);
+ const X=t=>pad.l+(t-minx)/(maxx-minx)*(right-pad.l);
+ const Y=(v,a)=>bottom-(v-a.min)/(a.max-a.min)*(bottom-pad.t);
+ const font='11px "IBM Plex Mono",monospace';
+ let selectedTime=null;
+ function render(){
+  c.clearRect(0,0,w,h);c.font=font;
+  if(!hasData){c.fillStyle='#8FABB4';c.fillText(entries.length?'No samples in the selected period':'Select one or more variables to compare',16,38);return}
+  // A single horizontal grid. Each coloured axis retains its own native scaling.
+  c.strokeStyle='#1F3E4A';c.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=pad.t+(bottom-pad.t)*i/4;c.beginPath();c.moveTo(pad.l,y);c.lineTo(right,y);c.stroke()}
+  c.strokeStyle='#52717B';c.beginPath();c.moveTo(pad.l,bottom);c.lineTo(right,bottom);c.stroke();
+  c.fillStyle='#8FABB4';c.textAlign='center';c.textBaseline='top';
+  const nt=Math.max(2,Math.min(7,Math.floor((right-pad.l)/100)));
+  for(let i=0;i<nt;i++){const t=minx+(maxx-minx)*i/(nt-1),x=X(t);c.fillText(new Date(t).toISOString().slice(0,10),x,bottom+12);c.beginPath();c.moveTo(x,bottom);c.lineTo(x,bottom+5);c.stroke()}
+  // Subsequent dimensions receive their own outward-offset right-side axes.
+  for(const a of axes){
+   const left=a.index===0,x=left?pad.l:right+(a.index-1)*96,dir=left?-1:1;
+   c.strokeStyle=a.color;c.fillStyle=a.color;c.lineWidth=1;c.beginPath();c.moveTo(x,pad.t);c.lineTo(x,bottom);c.stroke();
+   c.font=font;c.textBaseline='middle';c.textAlign=left?'right':'left';
+   if(a.hasData){
+    for(let i=0;i<=4;i++){
+     const v=a.min+(a.max-a.min)*i/4,y=Y(v,a);
+     c.beginPath();c.moveTo(x,y);c.lineTo(x+dir*5,y);c.stroke();c.fillText(oceanTick(v,a),x+dir*8,y);
+    }
+   }else c.fillText('No data',x+dir*8,(pad.t+bottom)/2);
+   c.save();c.translate(x+dir*77,(pad.t+bottom)/2);c.rotate(left?-Math.PI/2:Math.PI/2);c.font='12px "IBM Plex Mono",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(axisName(a),0,0,bottom-pad.t-8);c.restore();
+  }
+  c.save();c.beginPath();c.rect(pad.l,pad.t,right-pad.l,bottom-pad.t);c.clip();
+  for(const e of entries){
+   const a=e.axis;if(!a.hasData||!e.points.length)continue;
+   c.strokeStyle=e.color;c.fillStyle=e.color;c.lineWidth=1.9;c.setLineDash(e.dash);
+   c.beginPath();
+   for(let i=0;i<e.points.length;i++){
+    const p=e.points[i],prev=e.points[i-1],x=X(p.t),y=Y(p.v,a);
+    if(!prev||(e.step&&p.t-prev.t>2.1*e.step))c.moveTo(x,y);else c.lineTo(x,y);
+   }
+   c.stroke();c.setLineDash([]);
+   // Preserve individual observations, including single-point/sparse products.
+   if(e.points.length<100)for(const p of e.points){c.beginPath();c.arc(X(p.t),Y(p.v,a),2.4,0,2*Math.PI);c.fill()}
+   if(e.mean.length){
+    c.strokeStyle=e.color;c.lineWidth=3;c.setLineDash([6,4]);c.beginPath();
+    for(let i=0;i<e.mean.length;i++){const p=e.mean[i],prev=e.mean[i-1],x=X(p.t),y=Y(p.v,a);if(!prev||yearNumber(p.t)-yearNumber(prev.t)!==1)c.moveTo(x,y);else c.lineTo(x,y)}
+    c.stroke();c.setLineDash([]);for(const p of e.mean){c.beginPath();c.arc(X(p.t),Y(p.v,a),3.5,0,2*Math.PI);c.fill()}
+   }
+   if(selectedTime!==null){const p=pointAt(e,selectedTime);if(p){c.fillStyle=e.color;c.beginPath();c.arc(X(p.t),Y(p.v,a),4,0,2*Math.PI);c.fill()}}
+  }
+  if(selectedTime!==null){c.strokeStyle='#C6D7DC';c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.moveTo(X(selectedTime),pad.t);c.lineTo(X(selectedTime),bottom);c.stroke();c.setLineDash([])}
+  c.restore();c.textAlign='start';c.textBaseline='alphabetic';
+ }
+ // No nearest point is displayed across a long gap or outside the record.
+ function pointAt(e,t){
+  const pts=e.points;if(!pts.length)return null;
+  const p=oceanNearest(pts,t),tol=e.step?e.step*1.05:43200000;
+  return p&&Math.abs(t-p.t)<=tol?p:null;
+ }
+ function inspect(t){
+  selectedTime=Math.max(minx,Math.min(maxx,t));render();
+  readout.replaceChildren(el('div','compare-readout-date',new Date(selectedTime).toISOString().slice(0,10)));
+  for(const e of entries){
+   const p=pointAt(e,selectedTime),row=el('div','compare-reading'),swatch=el('span','compare-swatch');swatch.style.background=e.color;
+   row.append(swatch,el('span','',e.s.title+': '+(p?p.v.toLocaleString('en-GB',{maximumSignificantDigits:7})+' '+(e.s.unit==='1'?'':e.s.unit||'')+' · '+new Date(p.t).toISOString().slice(0,10):'No nearby observation')));
+   readout.append(row);
+  }
+ }
+ function resetReadout(){selectedTime=null;render();readout.replaceChildren(el('div','meta','Hover over the plot, or focus it and use ← / →, to inspect native observations.'))}
+ canvas.onpointermove=hasData?e=>{
+  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+  if(x<pad.l||x>right||y<pad.t||y>bottom){if(selectedTime!==null)resetReadout();return}
+  inspect(minx+(x-pad.l)/(right-pad.l)*(maxx-minx));
+ }:null;
+ canvas.onpointerleave=resetReadout;
+ const times=[...new Set(entries.flatMap(e=>e.points.map(p=>p.t)))].sort((a,b)=>a-b);
+ canvas.onkeydown=e=>{
+  if(!times.length||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();if(e.key==='Home')return inspect(times[0]);if(e.key==='End')return inspect(times.at(-1));
+  const current=selectedTime===null?times.at(-1):selectedTime;
+  const t=e.key==='ArrowLeft'?times.findLast(v=>v<current):times.find(v=>v>current);
+  inspect(t??current);
+ };
+ resetReadout();
+}
+function oceanComparison(items){
+ section('Ocean time series','Choose one or more variables. Each physical quantity uses its own native scale.');
+ if(!items.length){content.append(empty('The next successful public export will populate these records.'));return}
+ const byId=new Map(items.map(s=>[s.id,s]));
+ if(oceanCompareState.ids===null){
+  const preferred=items.find(s=>s.id==='spna_sst_c'&&oceanSamples(s.points).length)||items.find(s=>oceanSamples(s.points).length);
+  oceanCompareState.ids=preferred?[preferred.id]:[];
+ }
+ oceanCompareState.ids=oceanCompareState.ids.filter(id=>byId.has(id));
+ const panel=el('article','chart-panel ocean-compare'),controls=el('div','compare-controls');
+ const dropdown=el('details','compare-dropdown'),summary=el('summary','compare-summary','Choose variables'),menu=el('div','compare-menu');
+ const search=el('input','compare-search');search.type='search';search.placeholder='Find a variable…';search.setAttribute('aria-label','Filter ocean variables');
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'){dropdown.open=false;summary.focus()}});
+ menu.append(search);const groups=el('div','compare-options');menu.append(groups);dropdown.append(summary,menu);
+ const checks=new Map(),groupNodes=[];
+ const grouped=new Map();for(const s of items){const k=oceanCategory(s);if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(s)}
+ for(const [category,series] of grouped){
+  const group=el('div','compare-option-group'),label=el('h4','',category);group.append(label);const rows=[];
+  for(const s of series){
+   const row=el('label','compare-option'),check=el('input');check.type='checkbox';check.value=s.id;check.checked=oceanCompareState.ids.includes(s.id);check.disabled=!oceanSamples(s.points).length;
+   row.append(check,el('span','',s.title+(s.unit&&s.unit!=='1'?' · '+s.unit:'')+(check.disabled?' · No data':'')));
+   checks.set(s.id,check);rows.push({row,search:(s.title+' '+s.source+' '+category+' '+s.unit).toLowerCase()});group.append(row);
+   check.addEventListener('change',()=>{if(check.checked){if(!oceanCompareState.ids.includes(s.id))oceanCompareState.ids.push(s.id)}else oceanCompareState.ids=oceanCompareState.ids.filter(k=>k!==s.id);draw()});
+  }
+  groupNodes.push({group,rows});groups.append(group);
+ }
+ const noOptions=el('p','meta','No matching variables.');noOptions.hidden=true;menu.append(noOptions);
+ search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();let any=false;for(const {group,rows} of groupNodes){let visible=false;for(const {row,search} of rows){row.hidden=!search.includes(q);visible=visible||!row.hidden}group.hidden=!visible;any=any||visible}noOptions.hidden=any});
+ const range=el('select','range');range.setAttribute('aria-label','Date range for ocean comparison');
+ for(const [v,t] of [['all','All data'],['365','1 year'],['90','90 days'],['30','30 days']]){const o=el('option','',t);o.value=v;range.append(o)}range.value=oceanCompareState.range;
+ const annual=el('input');annual.type='checkbox';annual.checked=oceanCompareState.annual;annual.setAttribute('aria-label','Show annual means for selected ocean variables');
+ const annualLabel=el('label','annual-toggle compare-annual');annualLabel.append(annual,el('span','','Annual mean'));
+ const clear=el('button','compare-clear','Clear selection');clear.type='button';
+ controls.append(dropdown,range,annualLabel,clear);
+ const chips=el('div','compare-chips'),chartScroll=el('div','compare-chart-scroll'),canvas=el('canvas','chart compare-canvas');
+ canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Ocean comparison time series; focus and use arrow keys to inspect observations');
+ chartScroll.append(canvas);
+ const readout=el('div','chart-info compare-readout'),dateNote=el('p','meta compare-date-note'),details=el('details','compare-provenance');
+ details.append(el('summary','','Sources and definitions'));
+ const sources=el('div','compare-sources');details.append(sources);
+ panel.append(controls,chips,dateNote,chartScroll,readout,details);content.append(panel);
+ function draw(){
+  const selected=oceanCompareState.ids.map(id=>byId.get(id)).filter(Boolean);
+  for(const [id,check] of checks)check.checked=oceanCompareState.ids.includes(id);
+  summary.textContent=selected.length?'Choose variables ('+selected.length+')':'Choose variables';clear.disabled=!selected.length;
+  const model=oceanComparisons(selected,oceanCompareState.range,oceanCompareState.annual);
+  chips.replaceChildren();sources.replaceChildren();
+  for(const e of model.entries){
+   const chip=el('div','compare-chip'),dot=el('span','compare-swatch');dot.style.background=e.color;
+   const remove=el('button','compare-remove','×');remove.type='button';remove.setAttribute('aria-label','Remove '+e.s.title);remove.onclick=()=>{oceanCompareState.ids=oceanCompareState.ids.filter(id=>id!==e.s.id);draw();summary.focus()};
+   chip.append(dot,el('span','',e.s.title),el('span','compare-axis-tag',axisPosition(e.axis)),remove);chips.append(chip);
+   const row=el('div','compare-source');row.append(el('strong','',e.s.title),el('p','meta',axisPosition(e.axis)+' · '+axisName(e.axis)+' · '+(e.points.length.toLocaleString('en-GB'))+' samples in view'+(!e.points.length?' · No samples in selected period':'')));
+   if(e.s.definition)row.append(el('p','',e.s.definition));
+   const source=el('p','meta','Source: ');if(e.s.source_url)source.append(link(e.s.source||'Provider',e.s.source_url));else source.append(document.createTextNode(e.s.source||'Not available'));row.append(source);
+   const prov=provenance(e.s);if(prov)row.append(el('p','meta',prov));
+   if(e.raw.length)row.append(el('p','meta','Period: '+normdate(new Date(e.raw[0].t).toISOString())+' to '+normdate(new Date(e.raw.at(-1).t).toISOString())));
+   const png=(data.figures||[]).find(f=>f.kind==='history'&&f.series_id===e.s.id);
+   if(png&&/^maps\/[a-zA-Z0-9_-]+\.png$/.test(png.file)){const a=link('Publication figure ↗',png.file);a.className='publication-link';row.append(a)}
+   sources.append(row);
+  }
+  const count=model.axes.length;
+  dateNote.textContent=Number.isFinite(model.latest)?(oceanCompareState.range==='all'?'All available dates':'Shared window ending '+new Date(model.latest).toISOString().slice(0,10))+' · Each axis uses native units'+(count>2?' · Scroll horizontally to view all axes':'')+(oceanCompareState.annual?' · Dashed lines: calendar-year means of available samples':''):'Select variables to plot.';
+  details.hidden=!selected.length;
+  // Prevent squeezed/overlaid axes on small screens or many physical quantities.
+  canvas.style.minWidth=(94+Math.max(24,(count-1)*96+10)+(count>1?270:190))+'px';
+  requestAnimationFrame(()=>{if(canvas.isConnected)oceanComparePlot(canvas,model,readout)});
+ }
+ range.onchange=()=>{oceanCompareState.range=range.value;draw()};annual.onchange=()=>{oceanCompareState.annual=annual.checked;draw()};
+ clear.onclick=()=>{oceanCompareState.ids=[];draw();summary.focus()};
+ draw();
+}
+
 function livePage(tab){
  title(tab);
  const field=tab.replace('live-',''),items=forSegment('operational',field).filter(s=>s.id!=='era5_pulse_global_climatology_c');
@@ -211,14 +457,7 @@ function livePage(tab){
   seriesGroup('Climate Pulse and CO₂','Independent near-real-time monitoring',items.filter(s=>!s.id.startsWith('gfs_')),'90',2);
  }else if(field==='ocean'){
   cards(['spna_sst_anomaly_c','ostia_spna_sst_c','op_spna_so_0m','op_spna_thetao_500m','op_spna_ohc_0_2000m_zj']);
-  const op=items.filter(s=>s.id.startsWith('op_spna_'));
-  seriesGroup('Surface observations and altimetry','OISST, OSTIA and DUACS; separate native products',items.filter(s=>/^(global60_sst_|spna_sst_|ostia_|duacs_)/.test(s.id)),'90',2);
-  seriesGroup('Operational ocean temperature','Regional wet-cell area means at native surface and specified depths',op.filter(s=>s.id.includes('_thetao_')),'90');
-  seriesGroup('Operational ocean salinity','Practical salinity, at the same depths',op.filter(s=>s.id.includes('_so_')),'90');
-  seriesGroup('Operational ocean density','TEOS-10 potential density anomaly referenced to 0 and 2000 dbar',op.filter(s=>s.id.includes('_sigma')),'90');
-  seriesGroup('Integrated heat and freshwater content','Approximate native wet volumes; fixed references and layer-thickness approximation',op.filter(s=>/_ohc_|_fwc_/.test(s.id)),'90');
-  seriesGroup('Mixed layer and Argo sampling','Argo statistics are profile-weighted; model MLD is distinct',items.filter(s=>/^(model_|argo_)/.test(s.id)),'90',2);
-  if(!op.length)content.append(empty('Operational ocean temperature, salinity, density and content await the first successful collector run.'));
+  oceanComparison(items);
  }else{
   cards(['arctic_ice_extent_mkm2','antarctic_ice_extent_mkm2']);
   seriesGroup('Daily sea ice extent and anomaly','Source daily resolution; historical comparison in the archive',items,'90',2);
@@ -263,7 +502,8 @@ function regular(tab){
 function table(headers,rows){let wrap=el('div','table-wrap'),t=el('table'),head=el('thead'),r=el('tr');headers.forEach(x=>r.append(el('th','',x)));head.append(r);let b=el('tbody');for(const row of rows){let tr=el('tr');row.forEach(x=>tr.append(el('td','',x===null||x===undefined?'—':String(x))));b.append(tr)}t.append(head,b);wrap.append(t);return wrap}
 function sourcecards(rows){let g=el('div','sources-grid');for(const [name,url,desc] of rows){let d=el('div','source-card');d.append(link(name+' ↗',url),el('p','',desc));g.append(d)}content.append(g)}
 function research(){title('research');const studies=data.research||[];if(!studies.length){content.append(empty('Only explicitly approved published studies appear here. Unpublished model results are not exposed.'));return}const figs=(data.figures||[]).filter(m=>m.kind==='research');if(figs.length){section('Ensemble figures','Multi-model mean and 5th–95th percentile across model means');imagegallery(figs,'publication-grid')}for(const st of studies){section(st.diagnostic,st.unit);content.append(el('div','note',st.reference+' · '+st.definition+' · '+st.calendar));const g=el('div','chart-grid');for(const [exp,rows] of Object.entries(st.experiments)){g.append(chart({title:exp+' · multi-model mean',unit:st.unit,definition:'Equal model weighting; annual display dates',source:'Publication-approved study',points:rows.map(r=>[r[0],r[1]])}));g.append(chart({title:exp+' · contributing models',unit:'models',definition:'Number of model means by year; changing ensembles may affect statistics',source:'Publication-approved study',points:rows.map(r=>[r[0],r[4]])}));}content.append(g);section('Inter-model spread','p05 and p95 are quantiles, not confidence limits');let items=[];for(const [exp,rows] of Object.entries(st.experiments))for(const [idx,label] of [[2,'p05'],[3,'p95']])items.push({title:exp+' · '+label,unit:st.unit,definition:'Quantile across model means',source:'Publication-approved study',points:rows.map(r=>[r[0],r[idx]])});charts(items)}}
-function methods(){title('methods');if((data.feed_health||[]).length){section('Collector health','A successful check need not deliver new data. No failed request replaces valid existing measurements.');content.append(table(['Feed','Last successful check','Last attempt','Result'],data.feed_health.map(r=>[r.title,normdate(r.last_success),normdate(r.last_attempt),({ok:'Successful check',check_failed:'Check failed',not_recorded:'Not yet checked'}[r.state])]))) }section('Archive coverage and update health','Observation date, last successful validation and last attempt are different quantities. Release archives can legitimately end years ago.');if(data.series.some(s=>s.first_observation))content.append(table(['Series','First observation','Latest observation','Samples','Latest quality','Last validation','Last attempt','Status'],data.series.map(s=>[s.title,normdate(s.first_observation||s.points[0]?.[0]),normdate(s.latest_observation||s.points.at(-1)?.[0]),s.points.length,s.quality,normdate(s.last_success),normdate(s.last_attempt),s.cadence_note||({ok:'Validated',check_failed:'Check failed; archive retained',not_recorded:'No source check recorded'}[s.update_state]||'Not recorded')])));section('Provenance and interpretation');let n=el('div','note');n.textContent='The operational and historical segments may show the same observed daily record, but never splice different datasets. GFS four-times-daily analyses and ERA5 1991–2020 six-hourly references are distinct products. Operational ocean model fields are past valid-time estimates; provisional dates may have originated from forecasts. A single older date is revisited per update after 22 days where available. GLORYS 1993–2020 calendar-month departure maps include model/product differences. Heat content and freshwater content use approximate midpoint-inferred layers, constant density and heat capacity for heat content, and reference practical salinity 35 for freshwater. Ocean sections cover 60–10°W, not full-basin transport. The public site serves only curated static snapshots, never a live connection to the database. Source dates are not download dates. Climate anomalies use 1991–2020. DUACS native 1993–2012 sea level departures, operational GLORYS 1993–2020 cross-product departures, density anomalies and changes from 2005 are separate physical diagnostics. Forecast fields are model estimates; no unobserved measurements are fabricated. Sea ice maps are polar stereographic with coastlines and grey land; in the updated maps blue includes open water and unobserved ocean, not imputed zero concentration. On interactive charts, the optional gold curves show calendar-year arithmetic means of available finite native observations. Missing values are skipped; partial years, including the current year, are included. No minimum coverage threshold or infilling is applied. Annual points are plotted at 1 July, or the nearest observed boundary when the record does not span that date. The original samples remain visible. Annual records already have annual resolution and are not upsampled. Seasonal-cycle panels retain their native calendar-day comparison. Ocean-only map products use grey land; air-temperature maps retain land values. Publication seasonal cycles omit leap day and show individual historical daily curves in decade colours, with the latest available year highlighted; annual means are only optional on interactive time series. Monthly SST anomalies use a 1991–2020 regional calendar-month reference. Daily OISST uses the NOAA PSL 1991–2020 calendar-day climatology (Feb 29 interpolated from adjacent climatology days). Sea ice extent anomalies are computed from observed daily reference values. GISTEMP and Niño 3.4 are rebased using their own complete 1991–2020 monthly records. Sparse ocean records appear only as latest-value cards. Reprocessed and near-real-time products are never spliced.';content.append(n);section('Data providers');sourcecards(SOURCES);section('External India resources','Official services open in a new tab');sourcecards(INDIA_LINKS);section('Acknowledgements');content.append(el('div','note','Contains modified data from the Copernicus programmes where enabled. Attribution: ECMWF/C3S, Copernicus Marine Service, NOAA, NASA, NSIDC, RAPID and Argo. RAPID AMOC observing project is supported by NERC, NSF and NOAA; v2024-2 data DOI: 10.5285/5c39bf4e-5140-5546-e063-7086abc027bc. See provider release-specific terms and citations.'))}
+function methods(){title('methods');if((data.feed_health||[]).length){section('Collector health','A successful check need not deliver new data. No failed request replaces valid existing measurements.');content.append(table(['Feed','Last successful check','Last attempt','Result'],data.feed_health.map(r=>[r.title,normdate(r.last_success),normdate(r.last_attempt),({ok:'Successful check',check_failed:'Check failed',not_recorded:'Not yet checked'}[r.state])]))) }section('Archive coverage and update health','Observation date, last successful validation and last attempt are different quantities. Release archives can legitimately end years ago.');if(data.series.some(s=>s.first_observation))content.append(table(['Series','First observation','Latest observation','Samples','Latest quality','Last validation','Last attempt','Status'],data.series.map(s=>[s.title,normdate(s.first_observation||s.points[0]?.[0]),normdate(s.latest_observation||s.points.at(-1)?.[0]),s.points.length,s.quality,normdate(s.last_success),normdate(s.last_attempt),s.cadence_note||({ok:'Validated',check_failed:'Check failed; archive retained',not_recorded:'No source check recorded'}[s.update_state]||'Not recorded')])));section('Provenance and interpretation');let n=el('div','note');n.textContent='The operational and historical segments may show the same observed daily record, but never splice different datasets. GFS four-times-daily analyses and ERA5 1991–2020 six-hourly references are distinct products. Operational ocean model fields are past valid-time estimates; provisional dates may have originated from forecasts. A single older date is revisited per update after 22 days where available. GLORYS 1993–2020 calendar-month departure maps include model/product differences. Heat content and freshwater content use approximate midpoint-inferred layers, constant density and heat capacity for heat content, and reference practical salinity 35 for freshwater. Ocean sections cover 60–10°W, not full-basin transport. The public site serves only curated static snapshots, never a live connection to the database. Source dates are not download dates. Climate anomalies use 1991–2020. DUACS native 1993–2012 sea level departures, operational GLORYS 1993–2020 cross-product departures, density anomalies and changes from 2005 are separate physical diagnostics. Forecast fields are model estimates; no unobserved measurements are fabricated. Sea ice maps are polar stereographic with coastlines and grey land; in the updated maps blue includes open water and unobserved ocean, not imputed zero concentration. On interactive charts, the optional gold curves show calendar-year arithmetic means of available finite native observations. Missing values are skipped; partial years, including the current year, are included. No minimum coverage threshold or infilling is applied. Annual points are plotted at 1 July, or the nearest observed boundary when the record does not span that date. The original samples remain visible. Annual records already have annual resolution and are not upsampled. Seasonal-cycle panels retain their native calendar-day comparison. Ocean-only map products use grey land; air-temperature maps retain land values. Publication seasonal cycles omit leap day and show individual historical daily curves in decade colours, with the latest available year highlighted; annual means are only optional on interactive time series. Monthly SST anomalies use a 1991–2020 regional calendar-month reference. Daily OISST uses the NOAA PSL 1991–2020 calendar-day climatology (Feb 29 interpolated from adjacent climatology days). Sea ice extent anomalies are computed from observed daily reference values. GISTEMP and Niño 3.4 are rebased using their own complete 1991–2020 monthly records. Sparse ocean records in the historical archive appear only as latest-value cards. Operational ocean comparison plots keep native values and dates; distinct physical quantities or units use separate axes, with a common time window ending at the newest selected observation. Reprocessed and near-real-time products are never spliced.';content.append(n);section('Data providers');sourcecards(SOURCES);section('External India resources','Official services open in a new tab');sourcecards(INDIA_LINKS);section('Acknowledgements');content.append(el('div','note','Contains modified data from the Copernicus programmes where enabled. Attribution: ECMWF/C3S, Copernicus Marine Service, NOAA, NASA, NSIDC, RAPID and Argo. RAPID AMOC observing project is supported by NERC, NSF and NOAA; v2024-2 data DOI: 10.5285/5c39bf4e-5140-5546-e063-7086abc027bc. See provider release-specific terms and citations.'))}
 function render(){content.replaceChildren();document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.tab===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(active==='overview')overview();else if(active==='methods')methods();else if(active==='research')research();else if(active==='operational'||active==='archive')segmentHome(active);else if(active.startsWith('live-'))livePage(active);else regular(active)}
 function go(t){if(t!=='overview'&&!Object.hasOwn(labels,t))t='overview';active=t;history.replaceState(null,'','#'+t);render();window.scrollTo({top:0,behavior:'instant'})}
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));window.addEventListener('hashchange',()=>go(location.hash.slice(1)));let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(render,160)});fetch('data/snapshot.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Snapshot unavailable');return r.json()}).then(d=>{if(d.schema!==1||!Array.isArray(d.series)||!Array.isArray(d.maps))throw Error('Unknown snapshot schema');data=d;status.textContent=d.generated?'Public snapshot: '+new Date(d.generated).toLocaleString('en-GB',{timeZone:'UTC'})+' UTC · consult source dates':'No data published yet · awaiting first snapshot';status.classList.toggle('wait',!d.generated);go(location.hash.slice(1)||'overview')}).catch(()=>{status.classList.add('wait');status.textContent='Snapshot unavailable · try again later';go(location.hash.slice(1)||'overview')});
+

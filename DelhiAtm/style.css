@@ -4,3 +4,33 @@
 .iqair-value{font-size:38px;line-height:1.15;color:var(--orange);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 .iqair-summary .meta{margin-top:2px}.iqair-summary a.meta{display:inline-block;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:430px){.iqair-summary{gap:10px;grid-template-columns:auto minmax(0,1fr)}.iqair-value{font-size:32px}}
+
+/* Oceanografer masthead: match the ClimAtlas dashboard, scoped to this bar. */
+.site-top{--top-height:84px;--line:#1F3E4A;--fg:#DCEBEC;--muted:#8FABB4;--accent:#D08A3C;--data:#6FC6BC;--serif:'Spectral',Georgia,'Times New Roman',serif;--mono:'IBM Plex Mono','SF Mono',Menlo,Consolas,monospace}
+.site-top{height:var(--top-height);display:flex;gap:20px;align-items:center;padding:0 30px;border-bottom:1px solid var(--line);background:rgba(6,24,32,.92);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+.site-top .wordmark{display:inline-grid;grid-template-columns:max-content max-content;grid-template-rows:auto auto;align-items:baseline;flex:none;text-decoration:none;color:var(--fg);padding:3px 0 5px;isolation:isolate}
+.site-top .brand-primary,.site-top .brand-dot{font-family:var(--mono);font-size:15px;font-weight:500;line-height:1.1;white-space:nowrap;z-index:1}
+.site-top .brand-primary{grid-column:1;grid-row:1;justify-self:end;letter-spacing:.20em;margin-right:.35em}
+/* The shared grid boundary is the dot centre and the A–t junction. */
+.site-top .brand-dot{grid-column:2;grid-row:1;justify-self:start;transform:translateX(-50%);color:var(--accent);letter-spacing:0}
+.site-top .brand-atlas{grid-row:2;font-family:var(--serif);font-style:italic;font-size:28px;font-weight:400;letter-spacing:-.035em;line-height:1.05;color:var(--data);margin-top:-.22em;white-space:nowrap}
+.site-top .brand-atlas-lead{grid-column:1;justify-self:end}
+.site-top .brand-atlas-tail{grid-column:2;justify-self:start}
+.site-top .wordmark:hover .brand-atlas{color:var(--fg)}
+.site-top .home{margin-left:auto;font-family:var(--mono);font-size:12px;text-decoration:none;color:var(--muted)}
+.site-top .home:hover{color:var(--accent)}
+.site-top a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.site-top .wordmark:hover,.site-top .home:hover{text-decoration:none}
+@media(max-width:740px){
+  .site-top{--top-height:72px;padding:0 15px;gap:10px}
+  .site-top .brand-primary,.site-top .brand-dot{font-size:12.5px}
+  .site-top .brand-primary{letter-spacing:.17em}
+  .site-top .brand-atlas{font-size:24px}
+  .site-top .home{font-size:11px;white-space:nowrap}
+}
+@media(max-width:370px){
+  .site-top{padding:0 10px;gap:6px}
+  .site-top .brand-primary,.site-top .brand-dot{font-size:11.5px}
+  .site-top .brand-atlas{font-size:22px}
+  .site-top .home{font-size:10px}
+}
